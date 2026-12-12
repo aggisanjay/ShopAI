@@ -4,7 +4,10 @@ import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
 import { CreditCard, MapPin, CheckCircle, Package, ChevronRight, Lock, Truck } from 'lucide-react';
-import { selectCartItems, selectCartSubtotal, clearCart } from '../store/slices/cartSlice.js';
+import { SITE } from '../config/site.js';
+import { orderEstimate } from '../lib/orderEstimate.js';
+import { formatINR } from '../lib/utils.js';
+import { selectCartItems, selectCartSubtotal, clearCart, applyCoupon } from '../store/slices/cartSlice.js';
 import { selectUser } from '../store/slices/authSlice.js';
 import { ordersAPI, paymentsAPI } from '../api/index.js';
 import Button from '../components/ui/Button.jsx';
@@ -88,20 +91,32 @@ export default function CheckoutPage() {
   const location = useLocation();
   const dispatch = useDispatch();
   const items = useSelector(selectCartItems);
-  const subtotal = useSelector(selectCartSubtotal);
+  const cartSubtotal = useSelector(selectCartSubtotal);
+  const couponCode = useSelector((state) => state.cart.couponCode);
+  const couponDiscount = useSelector((state) => state.cart.couponDiscount);
   const user = useSelector(selectUser);
 
   const [step, setStep] = useState(0);
   const [loading, setLoading] = useState(false);
   const [order, setOrder] = useState(null);
   const [paymentMethod, setPayMethod] = useState('stripe');
-  const [couponCode, setCoupon] = useState('');
+  const [couponDraft, setCouponDraft] = useState('');
+  const [applying, setApplying] = useState(false);
   const [cardError, setCardError] = useState('');
   const stripeRef = useRef({ stripe: null, card: null });
 
-  const shipping = subtotal >= 500 ? 0 : 49;
-  const tax = Math.round(subtotal * 0.18 * 100) / 100;
-  const total = subtotal + shipping + tax;
+  const subtotal = order?.subtotal ?? cartSubtotal;
+  const discount = order?.discountAmount ?? couponDiscount;
+  const estimate = orderEstimate(subtotal, discount);
+  const shipping = order?.shippingCost ?? estimate.shipping;
+  const tax = order?.taxAmount ?? estimate.tax;
+  const total = order?.totalAmount ?? estimate.total;
+  const handleCoupon = async () => {
+    setApplying(true);
+    const result = await dispatch(applyCoupon(couponDraft.trim()));
+    if (applyCoupon.fulfilled.match(result)) setCouponDraft('');
+    setApplying(false);
+  };
 
   const defaultAddress = user?.addresses?.find(a => a.isDefault) || user?.addresses?.[0];
 
@@ -298,14 +313,14 @@ export default function CheckoutPage() {
           ))}
         </div>
 
-        <div className="grid lg:grid-cols-3 gap-8">
-          <div className="lg:col-span-2 space-y-6">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          <div className="min-w-0 lg:col-span-2 space-y-6">
 
             {/* Step 0: Address */}
             {step === 0 && (
               <div className="space-y-6">
                 {user?.addresses?.length > 0 && (
-                  <div className="glass rounded-2xl p-6 space-y-4">
+                  <div className="glass rounded-2xl p-4 sm:p-6 space-y-4">
                     <h2 className="text-lg font-display font-semibold text-cream flex items-center gap-2">
                       <MapPin className="w-5 h-5 text-gold-400" /> Saved Addresses
                     </h2>
@@ -345,7 +360,7 @@ export default function CheckoutPage() {
                   </div>
                 )}
 
-                <div className="glass rounded-2xl p-6 space-y-5">
+                <div className="glass rounded-2xl p-4 sm:p-6 space-y-5">
                   <h2 className="text-lg font-display font-semibold text-cream flex items-center gap-2">
                     <MapPin className="w-5 h-5 text-gold-400" /> {selectedAddressId ? 'Confirm or Edit Address' : 'Shipping Address'}
                   </h2>
@@ -356,7 +371,7 @@ export default function CheckoutPage() {
                   </div>
                   <Input label="Address Line 1 *" value={address.addressLine1} onChange={e => setAddress(p => ({ ...p, addressLine1: e.target.value }))} placeholder="House no, Street name" />
                   <Input label="Address Line 2" value={address.addressLine2} onChange={e => setAddress(p => ({ ...p, addressLine2: e.target.value }))} placeholder="Apartment, locality (optional)" />
-                  <div className="grid grid-cols-3 gap-4">
+                  <div className="grid gap-4 sm:grid-cols-3">
                     <Input label="City *" value={address.city} onChange={e => setAddress(p => ({ ...p, city: e.target.value }))} placeholder="Mumbai" />
                     <Input label="State *" value={address.state} onChange={e => setAddress(p => ({ ...p, state: e.target.value }))} placeholder="Maharashtra" />
                     <Input label="PIN Code *" value={address.postalCode} onChange={e => setAddress(p => ({ ...p, postalCode: e.target.value }))} placeholder="400001" maxLength={6} />
@@ -370,7 +385,7 @@ export default function CheckoutPage() {
 
             {/* Step 1: Payment */}
             {step === 1 && (
-              <div className="glass rounded-2xl p-6 space-y-5">
+              <div className="glass rounded-2xl p-4 sm:p-6 space-y-5">
                 <h2 className="text-lg font-display font-semibold text-cream flex items-center gap-2">
                   <CreditCard className="w-5 h-5 text-gold-400" /> Payment Method
                 </h2>
@@ -382,6 +397,7 @@ export default function CheckoutPage() {
                   ].map(m => (
                     <button
                       key={m.id}
+                      disabled={Boolean(order) && m.id !== order.paymentMethod}
                       onClick={() => setPayMethod(m.id)}
                       className={`w-full flex items-center gap-4 p-4 rounded-xl border transition-all text-left ${paymentMethod === m.id ? 'border-gold-500/60 bg-gold-500/10' : 'border-obsidian-700 hover:border-obsidian-500'
                         }`}
@@ -413,26 +429,28 @@ export default function CheckoutPage() {
                   </div>
                 )}
 
-                {/* Coupon */}
-                <div>
-                  <label className="text-sm font-medium text-obsidian-200 block mb-1.5">Coupon Code</label>
+                {!order && <div>
+                  <label htmlFor="checkout-coupon" className="text-sm font-medium text-obsidian-200 block mb-1.5">Coupon code</label>
                   <div className="flex gap-2">
                     <input
                       type="text"
-                      value={couponCode}
-                      onChange={e => setCoupon(e.target.value.toUpperCase())}
-                      placeholder="Enter coupon code"
-                      className="input-field flex-1 uppercase tracking-widest text-sm"
+                      id="checkout-coupon"
+                      value={couponDraft}
+                      onChange={e => setCouponDraft(e.target.value.toUpperCase())}
+                      placeholder={couponCode ? `Applied: ${couponCode}` : 'Enter coupon code'}
+                      className="input-field min-w-0 flex-1 uppercase tracking-widest text-sm"
                     />
-                    <Button variant="ghost" size="sm">Apply</Button>
+                    <Button variant="ghost" size="sm" onClick={handleCoupon}
+                      disabled={!couponDraft.trim() || loading} loading={applying}>Apply</Button>
                   </div>
-                </div>
+                  {couponDraft.trim() && <p className="mt-2 text-xs">Apply or clear this code to continue.</p>}
+                </div>}
 
-                <div className="flex gap-3 pt-2">
+                <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row">
                   <Button variant="ghost" onClick={() => setStep(0)}>← Back</Button>
-                  <Button fullWidth size="lg" onClick={handlePlaceOrder} loading={loading}>
+                  <Button fullWidth className="whitespace-normal px-3 sm:flex-1" size="lg" onClick={handlePlaceOrder} loading={loading} disabled={applying || Boolean(couponDraft.trim())}>
                     <Lock className="w-4 h-4" />
-                    {paymentMethod === 'cod' ? `Place Order • ₹${total.toLocaleString()}` : `Pay ₹${total.toLocaleString()}`}
+                    {paymentMethod === 'cod' ? `Place Order • ${formatINR(total)}` : `Pay ${formatINR(total)}`}
                   </Button>
                 </div>
               </div>
@@ -440,12 +458,12 @@ export default function CheckoutPage() {
           </div>
 
           {/* Order Summary */}
-          <div>
+          <div className="min-w-0">
             <div className="glass rounded-2xl p-5 space-y-4 sticky top-24">
               <h3 className="font-display font-semibold text-cream">Order Summary</h3>
               <div className="space-y-3 max-h-64 overflow-y-auto pr-1">
-                {items.map(item => {
-                  const product = item.product || item;
+                {(order?.items || items).map(item => {
+                  const product = item.product && typeof item.product === 'object' ? item.product : item;
                   const price = item.price || product?.price || 0;
                   return (
                     <div key={item._id} className="flex items-center gap-3">
@@ -459,7 +477,7 @@ export default function CheckoutPage() {
                         <p className="text-xs text-obsidian-400">Qty: {item.quantity}</p>
                       </div>
                       <span className="text-sm font-medium text-cream whitespace-nowrap">
-                        ₹{(price * item.quantity).toLocaleString()}
+                        {formatINR(price * item.quantity)}
                       </span>
                     </div>
                   );
@@ -470,25 +488,28 @@ export default function CheckoutPage() {
 
               <div className="space-y-2 text-sm">
                 <div className="flex justify-between text-obsidian-300">
-                  <span>Subtotal</span><span>₹{subtotal.toLocaleString()}</span>
+                  <span>Subtotal</span><span>{formatINR(subtotal)}</span>
                 </div>
+                {discount > 0 && <div className="flex justify-between text-emerald-700">
+                  <span>Discount {order?.couponCode || couponCode}</span><span>−{formatINR(discount)}</span>
+                </div>}
                 <div className="flex justify-between text-obsidian-300">
                   <span>Shipping</span>
                   <span className={shipping === 0 ? 'text-emerald-700 font-medium' : ''}>{shipping === 0 ? 'FREE' : `₹${shipping}`}</span>
                 </div>
                 <div className="flex justify-between text-obsidian-300">
-                  <span>Tax (18% GST)</span><span>₹{tax.toLocaleString()}</span>
+                  <span>Tax (18% GST)</span><span>{formatINR(tax)}</span>
                 </div>
                 <div className="h-px bg-obsidian-700/50 my-1" />
                 <div className="flex justify-between font-bold text-cream text-base">
                   <span>Total</span>
-                  <span className="text-gradient text-lg">₹{total.toLocaleString()}</span>
+                  <span className="text-gradient text-lg">{formatINR(total)}</span>
                 </div>
               </div>
 
-              {subtotal > 0 && subtotal < 500 && (
+              {!order && subtotal > 0 && subtotal < SITE.freeShippingThreshold && (
                 <p className="text-xs text-gold-400 bg-gold-500/10 border border-gold-500/20 rounded-xl px-3 py-2">
-                  Add ₹{(500 - subtotal).toLocaleString()} more for FREE shipping!
+                  Add {formatINR(SITE.freeShippingThreshold - subtotal)} more for FREE shipping!
                 </p>
               )}
 

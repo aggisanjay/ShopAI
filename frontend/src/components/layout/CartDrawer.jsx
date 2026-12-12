@@ -5,11 +5,12 @@ import { Link, useNavigate } from 'react-router-dom';
 import { X, Trash2, Plus, Minus, ArrowRight, ShoppingBag, Tag, Truck, Check, Lock } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  selectCartItems, selectCartSubtotal, selectCartOpen, closeCart, updateCartItem, removeCartItem, applyCoupon,
+  selectCartItems, selectCartCount, selectCartSubtotal, selectCartOpen, closeCart, updateCartItem, removeCartItem, applyCoupon,
 } from '../../store/slices/cartSlice.js';
 import { selectIsAuthenticated } from '../../store/slices/authSlice.js';
 import { openAuthModal } from '../../store/slices/uiSlice.js';
 import Button from '../ui/Button.jsx';
+import { orderEstimate } from '../../lib/orderEstimate.js';
 import { SITE } from '../../config/site.js';
 import { formatINR } from '../../lib/utils.js';
 
@@ -18,6 +19,7 @@ export default function CartDrawer() {
   const navigate = useNavigate();
   const isOpen = useSelector(selectCartOpen);
   const items = useSelector(selectCartItems);
+  const count = useSelector(selectCartCount);
   const subtotal = useSelector(selectCartSubtotal);
   const couponCode = useSelector((s) => s.cart.couponCode);
   const couponDiscount = useSelector((s) => s.cart.couponDiscount);
@@ -35,8 +37,7 @@ export default function CartDrawer() {
   }, [isOpen, dispatch]);
 
   const threshold = SITE.freeShippingThreshold;
-  const shipping = subtotal >= threshold ? 0 : SITE.shippingFee;
-  const total = Math.max(0, subtotal - (couponDiscount || 0)) + shipping;
+  const { shipping, tax, total } = orderEstimate(subtotal, couponDiscount);
   const progress = Math.min(100, (subtotal / threshold) * 100);
   const remaining = Math.max(0, threshold - subtotal);
 
@@ -72,7 +73,7 @@ export default function CartDrawer() {
             <header className="flex items-center justify-between px-6 pb-4 pt-6">
               <div>
                 <h2 className="font-display text-3xl leading-none">Your bag</h2>
-                <p className="eyebrow mt-2">{items.length} {items.length === 1 ? 'item' : 'items'}</p>
+                <p className="eyebrow mt-2">{count} {count === 1 ? 'item' : 'items'}</p>
               </div>
               <button onClick={() => dispatch(closeCart())} aria-label="Close cart" className="grid h-10 w-10 place-items-center rounded-full text-obsidian-300 transition-colors hover:bg-cream/10 hover:text-cream"><X className="h-5 w-5" /></button>
             </header>
@@ -159,8 +160,9 @@ export default function CartDrawer() {
                   <div className="flex justify-between text-obsidian-300"><dt>Subtotal</dt><dd className="tabular">{formatINR(subtotal)}</dd></div>
                   {couponDiscount > 0 && <div className="flex justify-between text-emerald-700"><dt>Discount {couponCode && `(${couponCode})`}</dt><dd className="tabular">−{formatINR(couponDiscount)}</dd></div>}
                   <div className="flex justify-between text-obsidian-300"><dt>Shipping</dt><dd className={shipping === 0 ? 'text-emerald-700' : 'tabular'}>{shipping === 0 ? 'Free' : formatINR(shipping)}</dd></div>
+                  <div className="flex justify-between text-obsidian-300"><dt>Tax (18% GST)</dt><dd className="tabular">{formatINR(tax)}</dd></div>
                   <div className="flex items-baseline justify-between border-t border-cream/[0.07] pt-3">
-                    <dt className="text-base text-cream">Total</dt>
+                    <dt className="text-sm text-cream">Estimated total</dt>
                     <dd className="tabular font-display text-3xl leading-none">{formatINR(total)}</dd>
                   </div>
                 </dl>

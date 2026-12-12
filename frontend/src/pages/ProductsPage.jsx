@@ -135,7 +135,7 @@ export default function ProductsPage() {
       <div className="container-app" ref={topRef}>
         <header className="flex flex-wrap items-end justify-between gap-6 pb-8 [&>div]:min-w-0">
           <div>
-            <p className="eyebrow mb-3">{pagination ? `${pagination.total.toLocaleString()} products` : 'Shop'}</p>
+            <p className="eyebrow mb-3">{pagination ? `${pagination.total.toLocaleString()} ${pagination.total === 1 ? 'product' : 'products'}` : 'Shop'}</p>
             <h1 className="font-display text-4xl leading-tight tracking-[-0.055em] sm:text-6xl break-words">{!searchQuery && activeCat ? activeCat.name : title}</h1>
           </div>
           <div className="relative w-full sm:w-80">
@@ -197,7 +197,7 @@ export default function ProductsPage() {
               <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-cream/20" />
               <button onClick={() => setDrawer(false)} aria-label="Close filters" className="absolute right-5 top-5 grid h-9 w-9 place-items-center rounded-full hover:bg-cream/10"><X className="h-4 w-4" /></button>
               <ProductFilters filters={filters} onFilterChange={applyFilters} onReset={() => applyFilters({ minPrice: null, maxPrice: null, rating: null, inStock: null })} />
-              <button onClick={() => setDrawer(false)} className="btn-primary mt-4 h-12 w-full">Show {pagination ? pagination.total.toLocaleString() : ''} results</button>
+              <button onClick={() => setDrawer(false)} className="btn-primary mt-4 h-12 w-full">Show {pagination ? pagination.total.toLocaleString() : ''} {pagination?.total === 1 ? 'result' : 'results'}</button>
             </motion.div>
           </div>
         )}
