@@ -1,98 +1,75 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { Component, lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from 'framer-motion';
-import { cn } from '../../lib/utils.js';
 import { COLORWAYS } from '../../config/site.js';
 
-// The 3D chunk (three + r3f + drei) loads on demand, never blocking first paint.
 const ShoeScene = lazy(() => import('../three/ShoeScene.jsx'));
 
-function canUseWebGL() {
+// Loading errors from the GLB, its decoder or WebGL stay local to the viewer.
+class ViewerBoundary extends Component {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  componentDidCatch() { this.props.onFailure(); }
+  render() { return this.state.failed ? null : this.props.children; }
+}
+
+function supported() {
+  if (navigator.connection?.saveData || navigator.deviceMemory <= 1) return false;
   try {
-    const c = document.createElement('canvas');
-    return !!(c.getContext('webgl2') || c.getContext('webgl'));
+    const context = document.createElement('canvas').getContext('webgl2');
+    context?.getExtension('WEBGL_lose_context')?.loseContext();
+    return Boolean(context);
   } catch { return false; }
 }
 
-/** Decide once whether this device should get live WebGL or a still poster. */
-function use3DCapability() {
+export default function ShoeStage({ variant, controls, onLive, onTurn }) {
   const reduced = useReducedMotion();
-  const [ok, setOk] = useState(false);
-  useEffect(() => {
-    const saveData = navigator.connection?.saveData;
-    const weak = (navigator.deviceMemory || 4) <= 1;   // core count is a poor proxy for GPU power, so it isn't used
-    setOk(!reduced && !saveData && !weak && canUseWebGL());
-  }, [reduced]);
-  return { live: ok, reduced: !!reduced };
-}
-
-export default function ShoeStage({ variant, accent, scrollRef, onReady, onVariantsLoaded, className }) {
-  const { live, reduced } = use3DCapability();
-  const wrap = useRef(null);
-  const [visible, setVisible] = useState(true);
+  const [capable, setCapable] = useState(false);
   const [ready, setReady] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const stage = useRef(null);
+  const [visible, setVisible] = useState(true);
+  const fail = useCallback(() => { setCapable(false); setReady(false); }, []);
+  const show = useCallback(() => setReady(true), []);
 
-  // pause rendering when the hero is off-screen
   useEffect(() => {
-    const el = wrap.current;
-    if (!el || !('IntersectionObserver' in window)) return;
-    const io = new IntersectionObserver(([e]) => setVisible(e.isIntersecting), { threshold: 0.01 });
-    io.observe(el);
+    if (!reduced) setCapable(supported());
+    else fail();
+  }, [reduced, fail]);
+  useEffect(() => { onLive(ready); }, [onLive, ready]);
+  useEffect(() => {
+    if (!capable || ready) return;
+    const timer = setTimeout(fail, 18000);
+    return () => clearTimeout(timer);
+  }, [capable, ready, fail]);
+  useEffect(() => {
+    if (!window.IntersectionObserver) return;
+    const io = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting));
+    io.observe(stage.current);
     return () => io.disconnect();
   }, []);
 
-  // never leave the poster hidden if the model fails to arrive
-  useEffect(() => {
-    if (!live) return;
-    const t = setTimeout(() => !ready && setFailed(true), 25000);
-    return () => clearTimeout(t);
-  }, [live, ready]);
-
-  const cw = COLORWAYS[variant] || COLORWAYS[0];
-  const showCanvas = live && !failed;
-
+  const label = `${COLORWAYS[variant].name} sneaker`;
   return (
-    <div ref={wrap} className={cn('relative', className)} data-stage data-ready={ready}>
-      {/* Poster: instant first paint, and the permanent fallback */}
-      {COLORWAYS.map((c, i) => (
-        <img
-          key={c.id}
-          src={c.poster}
-          alt={i === variant ? `The ${c.name} sneaker, side view` : ''}
-          aria-hidden={i !== variant}
-          width="1200" height="595"
-          fetchpriority={i === 0 ? 'high' : 'low'}
-          decoding="async"
-          draggable="false"
-          className={cn(
-            'pointer-events-none absolute inset-0 m-auto h-auto w-[88%] max-w-none object-contain transition-opacity duration-700 ease-out',
-            i === variant && !(ready && showCanvas) ? 'opacity-100' : 'opacity-0'
-          )}
-          style={{ filter: 'drop-shadow(0 40px 40px rgba(0,0,0,.55))' }}
-        />
+    <div ref={stage} data-stage="" data-ready={ready} className="studio-stage">
+      {COLORWAYS.map((color, i) => (
+        <img key={color.id} className={`studio-poster${i === variant ? ' is-active' : ''}`}
+          src={color.poster} alt={!ready && variant === i ? label : ''} width="1200" height="595"
+          fetchpriority={i === 0 ? 'high' : 'low'} draggable="false" />
       ))}
-
-      {showCanvas && visible !== undefined && (
-        <div className={cn('absolute inset-0 transition-opacity duration-1000 ease-out', ready ? 'opacity-100' : 'opacity-0', 'cursor-grab active:cursor-grabbing')}>
-          <Suspense fallback={null}>
-            <ShoeScene
-              variant={variant}
-              accent={cw.accent}
-              scrollRef={scrollRef}
-              reduced={reduced}
-              visible={visible}
-              onVariants={onVariantsLoaded}
-              onReady={() => { setReady(true); onReady?.(); }}
-            />
-          </Suspense>
-        </div>
-      )}
-
-      {/* Loader (only while the 3D model is fetching) */}
-      {showCanvas && !ready && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-6 grid justify-items-center gap-3 font-mono text-[10px] uppercase tracking-[0.25em] text-white/45" role="status">
-          <span className="h-px w-32 overflow-hidden bg-white/10"><i className="block h-full w-1/3 animate-[marquee_1.1s_ease-in-out_infinite] bg-white/70" /></span>
-          Loading 3D
+      {capable && (
+        <div className="studio-live" tabIndex={ready ? 0 : -1} role="group"
+          aria-label={`${label}. Use left and right arrows to turn, Home to reset.`}
+          onKeyDown={(e) => {
+            if (!['ArrowLeft', 'ArrowRight', 'Home'].includes(e.key)) return;
+            e.preventDefault();
+            if (e.key === 'Home') controls.current?.reset();
+            else controls.current?.rotate(e.key === 'ArrowLeft' ? -.5 : .5);
+          }}>
+          <ViewerBoundary onFailure={fail}>
+            <Suspense fallback={null}>
+              <ShoeScene variant={variant} controls={controls} onTurn={onTurn}
+                visible={visible} onReady={show} onFailure={fail} />
+            </Suspense>
+          </ViewerBoundary>
         </div>
       )}
     </div>

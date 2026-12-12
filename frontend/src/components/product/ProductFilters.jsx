@@ -12,7 +12,7 @@ const PRICE_RANGES = [
 
 function Section({ title, open, onToggle, children }) {
   return (
-    <div className="border-b border-white/[0.07] py-4 first:pt-0 last:border-0">
+    <div className="border-b border-cream/[0.07] py-4 first:pt-0 last:border-0">
       <button onClick={onToggle} aria-expanded={open} className="flex w-full items-center justify-between py-1 text-left text-sm font-medium text-cream">
         {title}<ChevronDown className={cn('h-4 w-4 text-obsidian-400 transition-transform duration-300', open && 'rotate-180')} />
       </button>
@@ -24,18 +24,18 @@ function Section({ title, open, onToggle, children }) {
 }
 
 const row = (on) => cn('flex w-full items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5 text-left text-[13.5px] transition-all duration-300',
-  on ? 'bg-cream text-ink' : 'text-obsidian-300 hover:bg-white/[0.06] hover:text-white');
+  on ? 'bg-cream text-ink' : 'text-obsidian-300 hover:bg-cream/[0.06] hover:text-cream');
 
 export default function ProductFilters({ filters, onFilterChange, onReset }) {
   const [open, setOpen] = useState({ price: true, rating: true, stock: true });
   const t = (k) => setOpen((o) => ({ ...o, [k]: !o[k] }));
-  const active = [filters.minPrice, filters.rating, filters.inStock].filter(Boolean).length;
+  const active = [filters.minPrice || filters.maxPrice, filters.rating, filters.inStock].filter(Boolean).length;
 
   return (
-    <div className="rounded-[2rem] border border-white/[0.07] bg-obsidian-850 p-6">
+    <div className="rounded-[2rem] border border-cream/[0.07] bg-obsidian-850 p-6">
       <div className="mb-5 flex items-center justify-between">
         <h2 className="font-display text-3xl leading-none">Filters</h2>
-        {active > 0 && <button onClick={onReset} className="flex items-center gap-1 text-xs text-obsidian-300 underline-offset-4 hover:text-white hover:underline"><X className="h-3 w-3" />Clear</button>}
+        {active > 0 && <button onClick={onReset} className="flex items-center gap-1 text-xs text-obsidian-300 underline-offset-4 hover:text-cream hover:underline"><X className="h-3 w-3" />Clear</button>}
       </div>
 
       <Section title="Price" open={open.price} onToggle={() => t('price')}>
@@ -59,11 +59,11 @@ export default function ProductFilters({ filters, onFilterChange, onReset }) {
       <Section title="Availability" open={open.stock} onToggle={() => t('stock')}>
         <button
           role="switch" aria-checked={!!filters.inStock} onClick={() => onFilterChange({ inStock: filters.inStock ? null : 'true' })}
-          className="flex w-full items-center justify-between rounded-2xl px-3.5 py-2.5 text-[13.5px] text-obsidian-200 hover:bg-white/[0.06]"
+          className="flex w-full items-center justify-between rounded-2xl px-3.5 py-2.5 text-[13.5px] text-obsidian-200 hover:bg-cream/[0.06]"
         >
           In stock only
           <span className={cn('relative h-6 w-11 rounded-full transition-colors duration-300', filters.inStock ? 'bg-accent' : 'bg-obsidian-600')}>
-            <span className={cn('absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform duration-300', filters.inStock && 'translate-x-5')} />
+            <span className={cn('absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-ink shadow transition-transform duration-300', filters.inStock && 'translate-x-5')} />
           </span>
         </button>
       </Section>

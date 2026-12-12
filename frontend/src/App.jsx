@@ -1,18 +1,16 @@
-import { lazy, Suspense, useEffect } from 'react';
-import { Routes, Route, useLocation } from 'react-router-dom';
+import { lazy, Suspense, useEffect, useRef } from 'react';
+import { Link, Routes, Route, useLocation } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import {
   initAuth,
+  selectIsAuthenticated,
   fetchMe,
   setCredentials,
 } from './store/slices/authSlice.js';
 import toast from 'react-hot-toast';
 import { fetchCart } from './store/slices/cartSlice.js';
-import { selectIsAuthenticated, selectIsInitialized } from './store/slices/authSlice.js';
 import Navbar from './components/layout/Navbar.jsx';
-import AnnouncementBar from './components/layout/AnnouncementBar.jsx';
-import { motion } from 'framer-motion';
-import { Link } from 'react-router-dom';
+import { MotionConfig } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
 import Footer from './components/layout/Footer.jsx';
 import CartDrawer from './components/layout/CartDrawer.jsx';
@@ -54,7 +52,7 @@ function NotFound() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center px-6 pt-20 text-center">
       <p className="eyebrow mb-6">Error 404</p>
-      <h1 className="font-display text-[28vw] leading-[0.8] tracking-[-0.05em] sm:text-[18rem]" style={{ color: 'transparent', WebkitTextStroke: '1.5px rgba(255,255,255,0.25)' }}>404</h1>
+      <h1 className="font-display text-[28vw] leading-[0.8] tracking-[-0.05em] sm:text-[18rem]" style={{ color: 'transparent', WebkitTextStroke: '1.5px rgba(20,55,180,0.45)' }}>404</h1>
       <h2 className="mt-8 font-display text-4xl sm:text-5xl">This page <span className="italic text-obsidian-400">wandered off.</span></h2>
       <p className="mt-4 max-w-sm text-obsidian-400">The link may be broken, or the page may have moved.</p>
       <Link to="/" className="btn-primary mt-9 h-14 px-8 text-base">Back to home <ArrowRight className="h-4 w-4" /></Link>
@@ -64,7 +62,7 @@ function NotFound() {
 
 function ScrollToTop() {
   const location = useLocation();
-  useEffect(() => { window.scrollTo(0, 0); }, [location.pathname]);
+  useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }); }, [location.pathname]);
   return null;
 }
 
@@ -72,15 +70,12 @@ export default function App() {
   const dispatch = useDispatch();
   const location = useLocation();
   const isAuth = useSelector(selectIsAuthenticated);
-  const isInitialized = useSelector(selectIsInitialized);
+  const booted = useRef(false);
 
-  // Initialize auth state silently on boot
+  // An OAuth callback takes priority over a background cookie refresh.
   useEffect(() => {
-    dispatch(initAuth());
-  }, [dispatch]);
-
-  // Handle Google OAuth callback
-  useEffect(() => {
+    if (booted.current) return;
+    booted.current = true;
     const params = new URLSearchParams(window.location.search);
     const token = params.get('token');
     if (token) {
@@ -88,8 +83,11 @@ export default function App() {
       const url = new URL(window.location.href);
       url.searchParams.delete('token');
       window.history.replaceState({}, document.title, url.pathname + url.search);
-      dispatch(fetchMe());
-      toast.success('Signed in with Google');
+      dispatch(fetchMe()).then((result) => {
+        if (fetchMe.fulfilled.match(result)) toast.success('Signed in with Google');
+      });
+    } else {
+      dispatch(initAuth());
     }
   }, [dispatch]);
 
@@ -100,19 +98,17 @@ export default function App() {
 
   const isAdminPath = location.pathname.startsWith('/admin');
 
-  if (!isInitialized) return <PageLoader />;
-
   return (
-    <>
+    <MotionConfig reducedMotion="user">
       <ScrollToTop />
-      <AnnouncementBar />
+      <a href="#shop-content" className="skip-link">Skip to content</a>
       <Navbar />
       <CartDrawer />
       <AuthModal />
 
-      <main>
+      <main id="shop-content" className={isAdminPath ? 'admin-theme' : undefined}>
         <Suspense fallback={<PageLoader />}>
-          <motion.div key={location.pathname} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}>
+          <div key={location.pathname}>
           <Routes location={location}>
             <Route path="/" element={<HomePage />} />
             <Route path="/products" element={<ProductsPage />} />
@@ -153,11 +149,11 @@ export default function App() {
 
             <Route path="*" element={<NotFound />} />
           </Routes>
-          </motion.div>
+          </div>
         </Suspense>
       </main>
 
       {!isAdminPath && <Footer />}
-    </>
+    </MotionConfig>
   );
 }

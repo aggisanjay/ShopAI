@@ -1,3 +1,4 @@
+import ProductImage from '../components/product/ProductImage.jsx';
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import {
@@ -67,7 +68,7 @@ export default function OrderDetailsPage() {
 
     if (loading) {
         return (
-            <div className="min-h-screen pt-20 flex items-center justify-center">
+            <div className="min-h-screen pt-8 flex items-center justify-center">
                 <div className="animate-pulse flex flex-col items-center gap-4">
                     <div className="w-12 h-12 bg-obsidian-800 rounded-full" />
                     <div className="h-4 w-32 bg-obsidian-800 rounded" />
@@ -85,11 +86,11 @@ export default function OrderDetailsPage() {
     const isCancelled = order.status === 'cancelled' || order.status === 'refunded';
 
     return (
-        <div className="min-h-screen pt-20 pb-12">
+        <div className="min-h-screen pt-8 pb-12">
             <div className="container-app max-w-4xl py-8">
                 <button
                     onClick={() => navigate('/orders')}
-                    className="flex items-center gap-2 text-obsidian-400 hover:text-white mb-6 transition-colors"
+                    className="flex items-center gap-2 text-obsidian-400 hover:text-cream mb-6 transition-colors"
                 >
                     <ChevronLeft className="w-4 h-4" /> Back to My Orders
                 </button>
@@ -102,7 +103,7 @@ export default function OrderDetailsPage() {
 
                             <div className="flex flex-wrap justify-between items-start gap-4 mb-6">
                                 <div>
-                                    <h1 className="text-2xl font-display font-bold text-white">Order Details</h1>
+                                    <h1 className="text-2xl font-display font-bold text-cream">Order Details</h1>
                                     <p className="font-mono text-sm text-obsidian-400 mt-1">#{order.orderNumber}</p>
                                 </div>
                                 <Badge variant={config.variant} size="lg">
@@ -133,7 +134,7 @@ export default function OrderDetailsPage() {
                                                         }`}>
                                                         <Icon className="w-5 h-5" />
                                                     </div>
-                                                    <span className={`text-[10px] sm:text-xs font-medium mt-2 transition-colors ${isActive ? 'text-white' : 'text-obsidian-500'
+                                                    <span className={`text-[10px] sm:text-xs font-medium mt-2 transition-colors ${isActive ? 'text-cream' : 'text-obsidian-500'
                                                         }`}>
                                                         {step.label}
                                                     </span>
@@ -149,7 +150,7 @@ export default function OrderDetailsPage() {
                                     <StatusIcon className="w-6 h-6" />
                                 </div>
                                 <div>
-                                    <p className="text-white font-medium">{config.label}</p>
+                                    <p className="text-cream font-medium">{config.label}</p>
                                     <p className="text-sm text-obsidian-400">{config.desc}</p>
                                 </div>
                             </div>
@@ -157,19 +158,19 @@ export default function OrderDetailsPage() {
 
                         {/* Items */}
                         <div className="glass rounded-2xl p-6">
-                            <h3 className="text-lg font-display font-semibold text-white mb-4 flex items-center gap-2">
+                            <h3 className="text-lg font-display font-semibold text-cream mb-4 flex items-center gap-2">
                                 <Package className="w-5 h-5 text-gold-400" /> Items Summary
                             </h3>
                             <div className="divide-y divide-obsidian-800">
                                 {order.items.map((item) => (
                                     <div key={item._id} className="py-4 flex gap-4 first:pt-0 last:pb-0">
-                                        <img
-                                            src={item.thumbnail || `https://picsum.photos/seed/${item.product}/64/64`}
+                                        <ProductImage
+                                            src={item.thumbnail}
                                             alt={item.name}
                                             className="w-16 h-16 rounded-xl object-cover border border-obsidian-800 bg-obsidian-900"
                                         />
                                         <div className="flex-1 min-w-0">
-                                            <Link to={`/product/${item.product?.slug}`} className="text-white font-medium hover:text-gold-400 transition-colors truncate block">
+                                            <Link to={`/product/${item.product?.slug}`} className="text-cream font-medium hover:text-gold-400 transition-colors truncate block">
                                                 {item.name}
                                             </Link>
                                             <p className="text-sm text-obsidian-400 mt-1">
@@ -177,7 +178,7 @@ export default function OrderDetailsPage() {
                                             </p>
                                         </div>
                                         <div className="text-right">
-                                            <p className="text-white font-semibold">₹{item.totalPrice.toLocaleString()}</p>
+                                            <p className="text-cream font-semibold">₹{item.totalPrice.toLocaleString()}</p>
                                         </div>
                                     </div>
                                 ))}
@@ -186,7 +187,7 @@ export default function OrderDetailsPage() {
 
                         {/* History */}
                         <div className="glass rounded-2xl p-6">
-                            <h3 className="text-lg font-display font-semibold text-white mb-4 flex items-center gap-2">
+                            <h3 className="text-lg font-display font-semibold text-cream mb-4 flex items-center gap-2">
                                 <Clock className="w-5 h-5 text-gold-400" /> Order History
                             </h3>
                             <div className="space-y-0">
@@ -199,7 +200,7 @@ export default function OrderDetailsPage() {
                                             )}
                                         </div>
                                         <div className="pb-6 last:pb-0">
-                                            <p className={`text-sm font-semibold capitalize ${i === 0 ? 'text-white' : 'text-obsidian-400'}`}>
+                                            <p className={`text-sm font-semibold capitalize ${i === 0 ? 'text-cream' : 'text-obsidian-400'}`}>
                                                 {h.status}
                                             </p>
                                             <p className="text-[11px] text-obsidian-500 mt-0.5">
@@ -235,7 +236,7 @@ export default function OrderDetailsPage() {
 
                         {['pending', 'confirmed'].includes(order.status) && (
                             <div className="glass rounded-2xl p-6 border-red-500/10">
-                                <h3 className="text-sm font-semibold text-white mb-2">Need to cancel?</h3>
+                                <h3 className="text-sm font-semibold text-cream mb-2">Need to cancel?</h3>
                                 <p className="text-xs text-obsidian-400 mb-4">
                                     You can cancel your order as long as it hasn't been processed yet.
                                 </p>
@@ -243,7 +244,7 @@ export default function OrderDetailsPage() {
                                     fullWidth
                                     variant="ghost"
                                     onClick={handleCancelOrder}
-                                    className="text-red-400 hover:text-red-300 hover:bg-red-500/10 border-red-500/20"
+                                    className="text-red-700 hover:text-red-700 hover:bg-red-500/10 border-red-500/20"
                                 >
                                     <X className="w-4 h-4" /> Cancel Order
                                 </Button>
@@ -253,31 +254,31 @@ export default function OrderDetailsPage() {
 
                         {/* Price breakdown */}
                         <div className="glass rounded-2xl p-6 space-y-3">
-                            <h3 className="font-display font-semibold text-white mb-2">Payment Summary</h3>
+                            <h3 className="font-display font-semibold text-cream mb-2">Payment Summary</h3>
                             <div className="space-y-2 text-sm">
                                 <div className="flex justify-between text-obsidian-400">
                                     <span>Subtotal</span>
-                                    <span className="text-white">₹{order.subtotal.toLocaleString()}</span>
+                                    <span className="text-cream">₹{order.subtotal.toLocaleString()}</span>
                                 </div>
                                 <div className="flex justify-between text-obsidian-400">
                                     <span>Shipping</span>
-                                    <span className={order.shippingCost === 0 ? 'text-emerald-400 font-medium' : 'text-white'}>
+                                    <span className={order.shippingCost === 0 ? 'text-emerald-700 font-medium' : 'text-cream'}>
                                         {order.shippingCost === 0 ? 'FREE' : `₹${order.shippingCost}`}
                                     </span>
                                 </div>
                                 <div className="flex justify-between text-obsidian-400">
                                     <span>Tax (GST 18%)</span>
-                                    <span className="text-white">₹{order.taxAmount.toLocaleString()}</span>
+                                    <span className="text-cream">₹{order.taxAmount.toLocaleString()}</span>
                                 </div>
                                 {order.discountAmount > 0 && (
-                                    <div className="flex justify-between text-emerald-400">
+                                    <div className="flex justify-between text-emerald-700">
                                         <span>Discount</span>
                                         <span>-₹{order.discountAmount.toLocaleString()}</span>
                                     </div>
                                 )}
                                 <div className="h-px bg-obsidian-800 my-2" />
                                 <div className="flex justify-between items-center">
-                                    <span className="font-bold text-white text-base">Total</span>
+                                    <span className="font-bold text-cream text-base">Total</span>
                                     <span className="text-xl font-bold text-gradient">₹{order.totalAmount.toLocaleString()}</span>
                                 </div>
                             </div>
@@ -291,11 +292,11 @@ export default function OrderDetailsPage() {
                         {/* Shipping details */}
                         <div className="glass rounded-2xl p-6 space-y-4">
                             <div>
-                                <h4 className="text-sm font-semibold text-white mb-2 flex items-center gap-2">
+                                <h4 className="text-sm font-semibold text-cream mb-2 flex items-center gap-2">
                                     <MapPin className="w-4 h-4 text-gold-400" /> Shipping Address
                                 </h4>
                                 <div className="text-sm text-obsidian-400 space-y-1">
-                                    <p className="text-white font-medium">{order.shippingAddress.fullName}</p>
+                                    <p className="text-cream font-medium">{order.shippingAddress.fullName}</p>
                                     <p>{order.shippingAddress.addressLine1}</p>
                                     {order.shippingAddress.addressLine2 && <p>{order.shippingAddress.addressLine2}</p>}
                                     <p>{order.shippingAddress.city}, {order.shippingAddress.state} {order.shippingAddress.postalCode}</p>
@@ -306,7 +307,7 @@ export default function OrderDetailsPage() {
                             <div className="h-px bg-obsidian-800" />
 
                             <div>
-                                <h4 className="text-sm font-semibold text-white mb-2 flex items-center gap-2">
+                                <h4 className="text-sm font-semibold text-cream mb-2 flex items-center gap-2">
                                     <CreditCard className="w-4 h-4 text-gold-400" /> Payment Method
                                 </h4>
                                 <p className="text-sm text-obsidian-400 capitalize">

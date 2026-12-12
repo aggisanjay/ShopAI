@@ -1,3 +1,4 @@
+import ProductImage from '../components/product/ProductImage.jsx';
 
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
@@ -45,7 +46,7 @@ function StripeCardInput({ onReady, onError }) {
         localCard = elements.create('card', {
           style: {
             base: {
-              color: '#e2e8f0',
+              color: '#151820',
               fontFamily: 'Inter, sans-serif',
               fontSize: '15px',
               '::placeholder': { color: '#64748b' },
@@ -234,18 +235,18 @@ export default function CheckoutPage() {
   // ── Order Success ────────────────────────────────────────────────────────
   if (step === 2 && order) {
     return (
-      <div className="min-h-screen pt-20 flex items-center justify-center px-4">
+      <div className="min-h-screen pt-8 flex items-center justify-center px-4">
         <div className="max-w-md w-full text-center">
           <div className="w-24 h-24 rounded-full bg-emerald-500/20 border-2 border-emerald-500/30 flex items-center justify-center mx-auto mb-6">
-            <CheckCircle className="w-12 h-12 text-emerald-400" />
+            <CheckCircle className="w-12 h-12 text-emerald-700" />
           </div>
-          <h1 className="text-3xl font-display font-bold text-white mb-2">Order Placed! 🎉</h1>
+          <h1 className="text-3xl font-display font-bold text-cream mb-2">Order Placed! 🎉</h1>
           <p className="text-obsidian-300 mb-6">We'll notify you once your order is confirmed.</p>
 
           <div className="glass rounded-2xl p-5 mb-6 text-left space-y-3">
             <div className="flex justify-between text-sm">
               <span className="text-obsidian-400">Order Number</span>
-              <span className="text-white font-mono font-semibold">#{order.orderNumber}</span>
+              <span className="text-cream font-mono font-semibold">#{order.orderNumber}</span>
             </div>
             <div className="flex justify-between text-sm">
               <span className="text-obsidian-400">Amount</span>
@@ -253,11 +254,11 @@ export default function CheckoutPage() {
             </div>
             <div className="flex justify-between text-sm">
               <span className="text-obsidian-400">Payment</span>
-              <span className="text-white capitalize">{order.paymentMethod === 'cod' ? 'Cash on Delivery' : 'Card'}</span>
+              <span className="text-cream capitalize">{order.paymentMethod === 'cod' ? 'Cash on Delivery' : 'Card'}</span>
             </div>
             <div className="flex justify-between text-sm">
               <span className="text-obsidian-400">Delivery to</span>
-              <span className="text-white">{address.city}, {address.state}</span>
+              <span className="text-cream">{address.city}, {address.state}</span>
             </div>
           </div>
 
@@ -275,9 +276,9 @@ export default function CheckoutPage() {
   }
 
   return (
-    <div className="min-h-screen pt-20 pb-12">
+    <div className="min-h-screen pt-8 pb-12">
       <div className="container-app py-8">
-        <h1 className="text-3xl font-display font-bold text-white mb-8">Checkout</h1>
+        <h1 className="text-3xl font-display font-bold text-cream mb-8">Checkout</h1>
 
         {/* Steps */}
         <div className="flex items-center gap-2 mb-10">
@@ -305,7 +306,7 @@ export default function CheckoutPage() {
               <div className="space-y-6">
                 {user?.addresses?.length > 0 && (
                   <div className="glass rounded-2xl p-6 space-y-4">
-                    <h2 className="text-lg font-display font-semibold text-white flex items-center gap-2">
+                    <h2 className="text-lg font-display font-semibold text-cream flex items-center gap-2">
                       <MapPin className="w-5 h-5 text-gold-400" /> Saved Addresses
                     </h2>
                     <div className="grid sm:grid-cols-2 gap-4">
@@ -331,10 +332,10 @@ export default function CheckoutPage() {
                             }`}
                         >
                           <div className="flex justify-between items-start mb-2">
-                            <span className="text-xs font-bold text-white uppercase tracking-wider">{addr.label || 'Home'}</span>
+                            <span className="text-xs font-bold text-cream uppercase tracking-wider">{addr.label || 'Home'}</span>
                             {selectedAddressId === addr._id && <CheckCircle className="w-4 h-4 text-gold-400" />}
                           </div>
-                          <p className="text-sm font-semibold text-white truncate">{addr.fullName}</p>
+                          <p className="text-sm font-semibold text-cream truncate">{addr.fullName}</p>
                           <p className="text-xs text-obsidian-400 mt-1 line-clamp-2">
                             {addr.addressLine1}, {addr.city}
                           </p>
@@ -345,7 +346,7 @@ export default function CheckoutPage() {
                 )}
 
                 <div className="glass rounded-2xl p-6 space-y-5">
-                  <h2 className="text-lg font-display font-semibold text-white flex items-center gap-2">
+                  <h2 className="text-lg font-display font-semibold text-cream flex items-center gap-2">
                     <MapPin className="w-5 h-5 text-gold-400" /> {selectedAddressId ? 'Confirm or Edit Address' : 'Shipping Address'}
                   </h2>
 
@@ -370,7 +371,7 @@ export default function CheckoutPage() {
             {/* Step 1: Payment */}
             {step === 1 && (
               <div className="glass rounded-2xl p-6 space-y-5">
-                <h2 className="text-lg font-display font-semibold text-white flex items-center gap-2">
+                <h2 className="text-lg font-display font-semibold text-cream flex items-center gap-2">
                   <CreditCard className="w-5 h-5 text-gold-400" /> Payment Method
                 </h2>
 
@@ -387,7 +388,7 @@ export default function CheckoutPage() {
                     >
                       <m.Icon className={`w-5 h-5 flex-shrink-0 ${paymentMethod === m.id ? 'text-gold-400' : 'text-obsidian-400'}`} />
                       <div className="flex-1">
-                        <p className="font-medium text-white text-sm">{m.label}</p>
+                        <p className="font-medium text-cream text-sm">{m.label}</p>
                         <p className="text-xs text-obsidian-400 mt-0.5">{m.desc}</p>
                       </div>
                       <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${paymentMethod === m.id ? 'border-gold-500' : 'border-obsidian-600'}`}>
@@ -405,7 +406,7 @@ export default function CheckoutPage() {
                       onReady={(stripe, card) => { stripeRef.current = { stripe, card }; }}
                       onError={setCardError}
                     />
-                    {cardError && <p className="text-xs text-red-400">{cardError}</p>}
+                    {cardError && <p className="text-xs text-red-700">{cardError}</p>}
                     <p className="text-xs text-obsidian-500 flex items-center gap-1.5">
                       <Lock className="w-3 h-3" /> Encrypted via Stripe — we never store card details
                     </p>
@@ -441,23 +442,23 @@ export default function CheckoutPage() {
           {/* Order Summary */}
           <div>
             <div className="glass rounded-2xl p-5 space-y-4 sticky top-24">
-              <h3 className="font-display font-semibold text-white">Order Summary</h3>
+              <h3 className="font-display font-semibold text-cream">Order Summary</h3>
               <div className="space-y-3 max-h-64 overflow-y-auto pr-1">
                 {items.map(item => {
                   const product = item.product || item;
                   const price = item.price || product?.price || 0;
                   return (
                     <div key={item._id} className="flex items-center gap-3">
-                      <img
-                        src={product?.thumbnail || `https://picsum.photos/seed/${item._id}/50/50`}
+                      <ProductImage
+                        src={product?.thumbnail}
                         alt={product?.name}
                         className="w-12 h-12 rounded-lg object-cover flex-shrink-0 bg-obsidian-800"
                       />
                       <div className="flex-1 min-w-0">
-                        <p className="text-xs font-medium text-white truncate">{product?.name}</p>
+                        <p className="text-xs font-medium text-cream truncate">{product?.name}</p>
                         <p className="text-xs text-obsidian-400">Qty: {item.quantity}</p>
                       </div>
-                      <span className="text-sm font-medium text-white whitespace-nowrap">
+                      <span className="text-sm font-medium text-cream whitespace-nowrap">
                         ₹{(price * item.quantity).toLocaleString()}
                       </span>
                     </div>
@@ -473,13 +474,13 @@ export default function CheckoutPage() {
                 </div>
                 <div className="flex justify-between text-obsidian-300">
                   <span>Shipping</span>
-                  <span className={shipping === 0 ? 'text-emerald-400 font-medium' : ''}>{shipping === 0 ? 'FREE' : `₹${shipping}`}</span>
+                  <span className={shipping === 0 ? 'text-emerald-700 font-medium' : ''}>{shipping === 0 ? 'FREE' : `₹${shipping}`}</span>
                 </div>
                 <div className="flex justify-between text-obsidian-300">
                   <span>Tax (18% GST)</span><span>₹{tax.toLocaleString()}</span>
                 </div>
                 <div className="h-px bg-obsidian-700/50 my-1" />
-                <div className="flex justify-between font-bold text-white text-base">
+                <div className="flex justify-between font-bold text-cream text-base">
                   <span>Total</span>
                   <span className="text-gradient text-lg">₹{total.toLocaleString()}</span>
                 </div>
