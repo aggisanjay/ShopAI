@@ -28,6 +28,8 @@ Build with `npm run build` and test the new build with `npm run preview`. For de
 
 ## Quick verification
 
+Run `node --test tests/*.test.js` to check subtotal, discount, shipping and tax estimates against the pricing rules in the order service. The server sets the final order amount.
+
 1. Change each finish, drag the model, then reset it with Home. Repeat with reduced motion enabled and verify that each finish has a poster.
 2. Open the sneaker results. Try Quick view and Add to bag as a guest. Check the sign-in prompt and Escape.
 3. On a phone, open a department, change a filter and open a product. Check the gallery and buy controls.
