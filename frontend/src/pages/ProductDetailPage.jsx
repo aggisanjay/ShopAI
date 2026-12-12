@@ -150,7 +150,7 @@ export default function ProductDetailPage() {
           <span className="max-w-[16rem] truncate text-obsidian-200">{product.name}</span>
         </nav>
 
-        <div className="grid gap-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-16">
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-16">
           {/* Gallery */}
           <div className="flex min-w-0 flex-col-reverse gap-4 lg:sticky lg:top-28 lg:h-fit lg:flex-row">
             {images.length > 1 && (
@@ -167,7 +167,7 @@ export default function ProductDetailPage() {
           </div>
 
           {/* Info */}
-          <div>
+          <div className="min-w-0 [overflow-wrap:anywhere]">
             <div className="mb-5 flex flex-wrap items-center gap-2">
               {product.brand && <Badge variant="gray">{product.brand}</Badge>}
               {discount > 0 && <Badge variant="gold">{discount}% off</Badge>}
@@ -177,7 +177,7 @@ export default function ProductDetailPage() {
 
             <h1 className="font-display text-3xl leading-[1.08] tracking-[-0.04em] sm:text-4xl xl:text-5xl">{product.name}</h1>
 
-            <div className="mt-5 flex items-center gap-3">
+            <div className="mt-5 flex flex-wrap items-center gap-3">
               <StarRating rating={product.rating} count={product.reviewCount} size="md" />
               {product.viewCount > 0 && <><span className="text-obsidian-600">·</span><span className="text-sm text-obsidian-400">{product.viewCount.toLocaleString()} views</span></>}
             </div>
@@ -189,7 +189,7 @@ export default function ProductDetailPage() {
                 <span className="text-sm font-medium text-emerald-700">Save {formatINR(product.comparePrice - product.price)}</span>
               </>}
             </div>
-            <p className="mt-1.5 text-xs text-obsidian-500">Inclusive of all taxes</p>
+            <p className="mt-1.5 text-xs text-obsidian-500">Tax and shipping shown in your bag</p>
 
             {product.shortDescription && <p className="mt-6 max-w-xl text-[17px] leading-relaxed text-obsidian-300">{product.shortDescription}</p>}
 

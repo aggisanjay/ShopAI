@@ -69,7 +69,7 @@ export default function Navbar() {
               <Search /><span>Search products</span><kbd>⌘ K</kbd>
             </button>
             <button className="nav-save" aria-label="Wishlist" onClick={isAuth ? () => navigate('/wishlist') : login}><Heart /></button>
-            <button aria-label={`Cart, ${count} items`} onClick={() => { close(); dispatch(toggleCart()); }}>
+            <button aria-label={`Cart, ${count} ${count === 1 ? 'item' : 'items'}`} onClick={() => { close(); dispatch(toggleCart()); }}>
               <ShoppingBag />{count > 0 && <span className="nav-count">{count > 99 ? '99+' : count}</span>}
             </button>
             {isAuth ? (
