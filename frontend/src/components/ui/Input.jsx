@@ -14,7 +14,7 @@ const Input = forwardRef(({ label, error, icon: Icon, iconRight, hint, className
       />
       {iconRight && <div className="absolute right-4 top-1/2 -translate-y-1/2 text-obsidian-400">{iconRight}</div>}
     </div>
-    {error && <p className="text-xs text-red-400">{error}</p>}
+    {error && <p className="text-xs text-red-700">{error}</p>}
     {hint && !error && <p className="text-xs text-obsidian-400">{hint}</p>}
   </div>
 ));

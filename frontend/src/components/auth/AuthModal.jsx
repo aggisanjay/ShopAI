@@ -46,7 +46,7 @@ function PasswordStrength({ password }) {
         {checks.map(c => (
           <span
             key={c.label}
-            className={`text-[10px] flex items-center gap-1 transition-colors ${c.ok ? 'text-emerald-400' : 'text-obsidian-500'
+            className={`text-[10px] flex items-center gap-1 transition-colors ${c.ok ? 'text-emerald-700' : 'text-obsidian-500'
               }`}
           >
             <CheckCircle2 className={`w-2.5 h-2.5 ${c.ok ? 'fill-emerald-400' : ''}`} />
@@ -64,7 +64,7 @@ function SocialButton({ icon: Icon, label, onClick }) {
     <button
       type="button"
       onClick={onClick}
-      className="flex-1 flex items-center justify-center gap-2.5 py-2.5 rounded-xl border border-obsidian-600 hover:border-obsidian-500 hover:bg-obsidian-700/50 text-sm text-obsidian-300 hover:text-white transition-all"
+      className="flex-1 flex items-center justify-center gap-2.5 py-2.5 rounded-xl border border-obsidian-600 hover:border-obsidian-500 hover:bg-obsidian-700/50 text-sm text-obsidian-300 hover:text-cream transition-all"
     >
       <Icon className="w-4 h-4" />
       <span>{label}</span>
@@ -98,7 +98,7 @@ function ForgotPasswordView({ onBack }) {
     >
       <button
         onClick={onBack}
-        className="flex items-center gap-1.5 text-sm text-obsidian-400 hover:text-white transition-colors"
+        className="flex items-center gap-1.5 text-sm text-obsidian-400 hover:text-cream transition-colors"
       >
         <ArrowLeft className="w-3.5 h-3.5" /> Back to login
       </button>
@@ -106,18 +106,18 @@ function ForgotPasswordView({ onBack }) {
       {sent ? (
         <div className="text-center py-4 space-y-3">
           <div className="w-14 h-14 rounded-full bg-emerald-500/15 flex items-center justify-center mx-auto">
-            <CheckCircle2 className="w-7 h-7 text-emerald-400" />
+            <CheckCircle2 className="w-7 h-7 text-emerald-700" />
           </div>
-          <h3 className="font-display font-semibold text-white">Check your email</h3>
+          <h3 className="font-display font-semibold text-cream">Check your email</h3>
           <p className="text-sm text-obsidian-400">
-            We've sent a reset link to <span className="text-white">{email}</span>
+            We've sent a reset link to <span className="text-cream">{email}</span>
           </p>
           <p className="text-xs text-obsidian-500">Didn't receive it? Check spam or try again in a few minutes.</p>
         </div>
       ) : (
         <>
           <div>
-            <h3 className="font-display font-semibold text-white text-lg">Forgot your password?</h3>
+            <h3 className="font-display font-semibold text-cream text-lg">Forgot your password?</h3>
             <p className="text-sm text-obsidian-400 mt-1">Enter your email and we'll send a reset link.</p>
           </div>
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -219,7 +219,7 @@ export default function AuthModal() {
           </div>
           {!showForgot && (
             <>
-              <h2 className="font-display text-2xl font-bold text-white">
+              <h2 className="font-display text-2xl font-bold text-cream">
                 {activeTab === 'login' ? 'Welcome back' : 'Join ShopAI'}
               </h2>
               <p className="text-sm text-obsidian-400 mt-1">
@@ -250,7 +250,7 @@ export default function AuthModal() {
                     onClick={() => switchTab(tab)}
                     className={`flex-1 py-2 text-sm font-medium rounded-lg capitalize transition-all ${activeTab === tab
                       ? 'bg-gold-500 text-obsidian-900 shadow-sm'
-                      : 'text-obsidian-400 hover:text-white'
+                      : 'text-obsidian-400 hover:text-cream'
                       }`}
                   >
                     {tab === 'login' ? 'Sign In' : 'Sign Up'}
@@ -281,8 +281,8 @@ export default function AuthModal() {
                   animate={{ opacity: 1, y: 0 }}
                   className="flex items-center gap-2.5 p-3 rounded-xl bg-red-500/10 border border-red-500/20"
                 >
-                  <AlertCircle className="w-4 h-4 text-red-400 flex-shrink-0" />
-                  <p className="text-sm text-red-400">{serverError}</p>
+                  <AlertCircle className="w-4 h-4 text-red-700 flex-shrink-0" />
+                  <p className="text-sm text-red-700">{serverError}</p>
                 </motion.div>
               )}
 
@@ -338,7 +338,7 @@ export default function AuthModal() {
                         <button
                           type="button"
                           onClick={() => setShowPassword(!showPassword)}
-                          className="p-1 hover:text-white transition-colors"
+                          className="p-1 hover:text-cream transition-colors"
                         >
                           {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                         </button>

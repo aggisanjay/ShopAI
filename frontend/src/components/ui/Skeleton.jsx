@@ -6,7 +6,7 @@ export function Skeleton({ className, ...props }) {
 
 export function ProductCardSkeleton() {
   return (
-    <div className="overflow-hidden rounded-3xl border border-white/[0.06] bg-obsidian-850">
+    <div className="overflow-hidden rounded-3xl border border-cream/[0.06] bg-obsidian-850">
       <Skeleton className="aspect-[4/5] w-full rounded-none" />
       <div className="space-y-3 p-4">
         <Skeleton className="h-3 w-1/3" />

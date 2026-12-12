@@ -42,8 +42,8 @@ function AddressModal({ onClose, onSuccess }) {
       <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} />
       <div className="relative glass rounded-2xl w-full max-w-lg p-6 max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between mb-6">
-          <h2 className="text-xl font-display font-bold text-white">Add New Address</h2>
-          <button onClick={onClose} className="text-obsidian-400 hover:text-white transition-colors">
+          <h2 className="text-xl font-display font-bold text-cream">Add New Address</h2>
+          <button onClick={onClose} className="text-obsidian-400 hover:text-cream transition-colors">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -168,14 +168,14 @@ export default function ProfilePage() {
   ];
 
   return (
-    <div className="min-h-screen pt-20 pb-12">
+    <div className="min-h-screen pt-8 pb-12">
       <div className="container-app max-w-3xl py-8">
         <div className="flex items-center gap-5 mb-8">
           <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-gold-400 to-gold-600 flex items-center justify-center text-obsidian-900 text-2xl font-display font-bold shadow-gold">
             {user?.name?.charAt(0).toUpperCase()}
           </div>
           <div>
-            <h1 className="text-2xl font-display font-bold text-white">{user?.name}</h1>
+            <h1 className="text-2xl font-display font-bold text-cream">{user?.name}</h1>
             <p className="text-obsidian-400 text-sm">{user?.email}</p>
             <span className="badge-gold text-xs capitalize mt-1 inline-block">{user?.role}</span>
           </div>
@@ -187,7 +187,7 @@ export default function ProfilePage() {
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 transition-all ${activeTab === tab.id ? 'border-gold-500 text-gold-400' : 'border-transparent text-obsidian-400 hover:text-white'
+              className={`flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 transition-all ${activeTab === tab.id ? 'border-gold-500 text-gold-400' : 'border-transparent text-obsidian-400 hover:text-cream'
                 }`}
             >
               <tab.icon className="w-4 h-4" />
@@ -200,7 +200,7 @@ export default function ProfilePage() {
         {activeTab === 'profile' && (
           <div className="glass rounded-2xl p-6 space-y-5">
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-display font-semibold text-white">Personal Info</h2>
+              <h2 className="text-lg font-display font-semibold text-cream">Personal Info</h2>
               {!editingProfile ? (
                 <Button variant="ghost" size="sm" onClick={() => setEditingProfile(true)}>
                   <Edit2 className="w-3.5 h-3.5" /> Edit
@@ -246,7 +246,7 @@ export default function ProfilePage() {
                     </div>
                     <div>
                       <p className="text-xs text-obsidian-400">{label}</p>
-                      <p className="text-sm font-medium text-white">{value || '—'}</p>
+                      <p className="text-sm font-medium text-cream">{value || '—'}</p>
                     </div>
                   </div>
                 ))}
@@ -259,7 +259,7 @@ export default function ProfilePage() {
         {activeTab === 'addresses' && (
           <div className="space-y-5">
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-display font-semibold text-white">Saved Addresses</h2>
+              <h2 className="text-lg font-display font-semibold text-cream">Saved Addresses</h2>
               <Button size="sm" onClick={() => setShowAddressModal(true)}>
                 <Plus className="w-4 h-4" /> Add Address
               </Button>
@@ -283,7 +283,7 @@ export default function ProfilePage() {
                       </div>
                       <div>
                         <div className="flex items-center gap-2 mb-1.5 flex-wrap">
-                          <span className="text-sm font-semibold text-white">{addr.fullName}</span>
+                          <span className="text-sm font-semibold text-cream">{addr.fullName}</span>
                           <span className="badge-gray text-[10px] uppercase tracking-wider">{addr.label || 'Home'}</span>
                           {addr.isDefault && <span className="badge-gold text-[10px] uppercase tracking-wider">Default</span>}
                         </div>
@@ -299,12 +299,12 @@ export default function ProfilePage() {
                     </div>
                     <div className="flex gap-1">
                       {/* Edit logic not requested but buttons kept for UI consistency */}
-                      <button className="p-2 rounded-lg hover:bg-obsidian-700 text-obsidian-400 hover:text-white transition-all">
+                      <button className="p-2 rounded-lg hover:bg-obsidian-700 text-obsidian-400 hover:text-cream transition-all">
                         <Edit2 className="w-4 h-4" />
                       </button>
                       <button
                         onClick={() => handleDeleteAddress(addr._id)}
-                        className="p-2 rounded-lg hover:bg-red-500/10 text-obsidian-400 hover:text-red-400 transition-all"
+                        className="p-2 rounded-lg hover:bg-red-500/10 text-obsidian-400 hover:text-red-700 transition-all"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>

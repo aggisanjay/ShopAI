@@ -1,3 +1,4 @@
+import ProductImage from '../product/ProductImage.jsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowUpRight, CornerDownLeft, Search, X, Sparkles } from 'lucide-react';
@@ -60,15 +61,15 @@ export default function SearchPalette({ open, onClose }) {
             transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
             className="glass-dark relative w-full max-w-2xl overflow-hidden rounded-[1.75rem] shadow-2xl"
           >
-            <div className="flex items-center gap-3 border-b border-white/[0.07] px-5">
+            <div className="flex items-center gap-3 border-b border-cream/[0.07] px-5">
               <Search className="h-5 w-5 text-obsidian-400" />
               <input
                 ref={inputRef} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={onKeyDown}
                 placeholder="Search products, brands, categories…" aria-label="Search"
-                className="h-16 flex-1 bg-transparent text-lg text-cream outline-none placeholder:text-obsidian-500"
+                className="h-16 min-w-0 flex-1 bg-transparent text-lg text-cream outline-none placeholder:text-obsidian-500"
               />
-              {loading && <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/15 border-t-white/70" />}
-              <button onClick={onClose} aria-label="Close search" className="grid h-8 w-8 place-items-center rounded-full text-obsidian-400 hover:bg-white/10 hover:text-white"><X className="h-4 w-4" /></button>
+              {loading && <span className="h-4 w-4 animate-spin rounded-full border-2 border-cream/15 border-t-cream/70" />}
+              <button onClick={onClose} aria-label="Close search" className="grid h-8 w-8 place-items-center rounded-full text-obsidian-400 hover:bg-cream/10 hover:text-cream"><X className="h-4 w-4" /></button>
             </div>
 
             <div className="max-h-[56vh] overflow-y-auto p-2">
@@ -77,7 +78,7 @@ export default function SearchPalette({ open, onClose }) {
                   <p className="eyebrow mb-3 flex items-center gap-2"><Sparkles className="h-3 w-3" /> Popular searches</p>
                   <div className="flex flex-wrap gap-2">
                     {SITE.popularSearches.map((s) => (
-                      <button key={s} onClick={() => go(`/products?q=${encodeURIComponent(s)}`)} className="rounded-full border border-white/10 bg-white/[0.03] px-4 py-2 text-sm text-obsidian-100 transition-colors hover:bg-white/10 hover:text-white">{s}</button>
+                      <button key={s} onClick={() => go(`/products?q=${encodeURIComponent(s)}`)} className="rounded-full border border-cream/10 bg-cream/[0.03] px-4 py-2 text-sm text-obsidian-100 transition-colors hover:bg-cream/10 hover:text-cream">{s}</button>
                     ))}
                   </div>
                 </div>
@@ -90,9 +91,9 @@ export default function SearchPalette({ open, onClose }) {
               {items.map(({ p }, i) => (
                 <button
                   key={p._id} onClick={() => go(`/product/${p.slug}`)} onMouseEnter={() => setActive(i)}
-                  className={cn('flex w-full items-center gap-4 rounded-2xl px-3 py-2.5 text-left transition-colors', i === active ? 'bg-white/[0.07]' : 'hover:bg-white/[0.04]')}
+                  className={cn('flex w-full items-center gap-4 rounded-2xl px-3 py-2.5 text-left transition-colors', i === active ? 'bg-cream/[0.07]' : 'hover:bg-cream/[0.04]')}
                 >
-                  <img src={p.thumbnail || `https://picsum.photos/seed/${p._id}/80/80`} alt="" className="h-12 w-12 flex-shrink-0 rounded-xl bg-obsidian-800 object-cover" />
+                  <ProductImage src={p.thumbnail} alternatives={p.images} alt="" className="h-12 w-12 flex-shrink-0 rounded-xl bg-obsidian-800 object-cover" />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[15px] text-cream">{p.name}</p>
                     <p className="text-xs text-obsidian-400">{p.brand || p.category?.name}</p>
@@ -103,18 +104,18 @@ export default function SearchPalette({ open, onClose }) {
               ))}
 
               {q.trim() && results.length > 0 && (
-                <button onClick={() => go(`/products?q=${encodeURIComponent(q.trim())}`)} className="mt-1 flex w-full items-center justify-between rounded-2xl px-4 py-3 text-sm text-obsidian-300 transition-colors hover:bg-white/[0.05] hover:text-white">
+                <button onClick={() => go(`/products?q=${encodeURIComponent(q.trim())}`)} className="mt-1 flex w-full items-center justify-between rounded-2xl px-4 py-3 text-sm text-obsidian-300 transition-colors hover:bg-cream/[0.05] hover:text-cream">
                   See all results for &ldquo;{q}&rdquo; <ArrowUpRight className="h-4 w-4" />
                 </button>
               )}
             </div>
 
-            <div className="hidden items-center justify-between border-t border-white/[0.07] px-5 py-3 font-mono text-[10.5px] uppercase tracking-[0.16em] text-obsidian-500 sm:flex">
+            <div className="hidden items-center justify-between border-t border-cream/[0.07] px-5 py-3 font-mono text-[10.5px] uppercase tracking-[0.16em] text-obsidian-500 sm:flex">
               <span className="flex items-center gap-4">
-                <span className="flex items-center gap-1.5"><kbd className="rounded border border-white/10 px-1.5 py-0.5">↑↓</kbd> navigate</span>
-                <span className="flex items-center gap-1.5"><kbd className="rounded border border-white/10 px-1.5 py-0.5"><CornerDownLeft className="inline h-3 w-3" /></kbd> open</span>
+                <span className="flex items-center gap-1.5"><kbd className="rounded border border-cream/10 px-1.5 py-0.5">↑↓</kbd> navigate</span>
+                <span className="flex items-center gap-1.5"><kbd className="rounded border border-cream/10 px-1.5 py-0.5"><CornerDownLeft className="inline h-3 w-3" /></kbd> open</span>
               </span>
-              <span className="flex items-center gap-1.5"><kbd className="rounded border border-white/10 px-1.5 py-0.5">esc</kbd> close</span>
+              <span className="flex items-center gap-1.5"><kbd className="rounded border border-cream/10 px-1.5 py-0.5">esc</kbd> close</span>
             </div>
           </motion.div>
         </div>

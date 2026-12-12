@@ -7,14 +7,14 @@ const button = cva(
   {
     variants: {
       variant: {
-        gold: 'bg-cream text-ink hover:bg-white hover:shadow-pill',                  // primary (legacy name kept)
-        primary: 'bg-cream text-ink hover:bg-white hover:shadow-pill',
+        gold: 'bg-cream text-ink hover:bg-accent hover:shadow-pill',                  // primary (legacy name kept)
+        primary: 'bg-cream text-ink hover:bg-accent hover:shadow-pill',
         accent: 'bg-accent text-ink hover:brightness-110 hover:shadow-gold',
-        ghost: 'border border-white/10 bg-white/[0.03] text-obsidian-100 hover:bg-white/[0.08] hover:border-white/20 hover:text-white',
-        outline: 'border border-white/15 text-cream hover:bg-cream hover:text-ink',
-        danger: 'bg-red-500/10 border border-red-500/30 text-red-300 hover:bg-red-500/20 hover:text-red-200',
+        ghost: 'border border-cream/10 bg-cream/[0.03] text-obsidian-100 hover:bg-cream/[0.08] hover:border-cream/20 hover:text-cream',
+        outline: 'border border-cream/15 text-cream hover:bg-cream hover:text-ink',
+        danger: 'bg-red-500/10 border border-red-500/30 text-red-700 hover:bg-red-500/20 hover:text-red-700',
         link: 'rounded-none text-accent underline-offset-4 hover:underline px-0',
-        icon: 'h-10 w-10 p-0 text-obsidian-200 hover:bg-white/10 hover:text-white',
+        icon: 'h-10 w-10 p-0 text-obsidian-200 hover:bg-cream/10 hover:text-cream',
       },
       size: { sm: 'h-9 px-4 text-[13px]', md: 'h-11 px-6 text-sm', lg: 'h-14 px-8 text-[15px]' },
     },

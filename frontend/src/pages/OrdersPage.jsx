@@ -1,3 +1,4 @@
+import ProductImage from '../components/product/ProductImage.jsx';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Package, ChevronRight, Clock, Check, Truck, X, RefreshCcw } from 'lucide-react';
@@ -37,9 +38,9 @@ export default function OrdersPage() {
   }, [activeFilter]);
 
   return (
-    <div className="min-h-screen pt-20 pb-12">
+    <div className="min-h-screen pt-8 pb-12">
       <div className="container-app max-w-3xl py-8">
-        <h1 className="text-3xl font-display font-bold text-white mb-8">My Orders</h1>
+        <h1 className="text-3xl font-display font-bold text-cream mb-8">My Orders</h1>
 
         {/* Filter tabs */}
         <div className="flex gap-2 overflow-x-auto no-scrollbar mb-6 pb-1">
@@ -50,7 +51,7 @@ export default function OrdersPage() {
               className={`px-4 py-1.5 rounded-full text-xs font-medium capitalize whitespace-nowrap transition-all ${
                 activeFilter === f
                   ? 'bg-gold-500 text-obsidian-900'
-                  : 'glass text-obsidian-300 hover:text-white border border-obsidian-700 hover:border-obsidian-500'
+                  : 'glass text-obsidian-300 hover:text-cream border border-obsidian-700 hover:border-obsidian-500'
               }`}
             >
               {f}
@@ -84,7 +85,7 @@ export default function OrdersPage() {
               >
                 <div className="flex items-start justify-between mb-4">
                   <div>
-                    <p className="font-mono text-sm font-medium text-white">#{order.orderNumber}</p>
+                    <p className="font-mono text-sm font-medium text-cream">#{order.orderNumber}</p>
                     <p className="text-xs text-obsidian-400 mt-0.5">
                       {new Date(order.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
                     </p>
@@ -101,9 +102,9 @@ export default function OrdersPage() {
                 {/* Items preview */}
                 <div className="flex items-center gap-2 mb-4">
                   {order.items?.slice(0, 3).map(item => (
-                    <img
+                    <ProductImage
                       key={item._id}
-                      src={item.thumbnail || `https://picsum.photos/seed/${item.product}/48/48`}
+                      src={item.thumbnail}
                       alt={item.name}
                       className="w-12 h-12 rounded-lg object-cover border border-obsidian-700"
                     />

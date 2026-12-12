@@ -1,43 +1,25 @@
-/**
- * Everything marketing-related lives here, so you can edit copy and numbers in one place.
- * NOTE: the stats below are the ones from your original hero. Replace them with real figures.
- */
 export const SITE = {
   name: 'ShopAI',
-  tagline: 'Shopping, tailored to you.',
   freeShippingThreshold: 500,
   shippingFee: 49,
-  announcements: [
-    'Free shipping on orders above ₹500',
-    '30-day hassle-free returns',
-    '2-hour express delivery in select cities',
-    'Secure checkout, powered by Stripe',
-  ],
-  stats: [
-    { value: 30, suffix: '+', label: 'Premium brands' },
-    { value: 1, suffix: 'M+', label: 'Happy customers' },
-    { value: 4.8, suffix: '', label: 'Average rating', decimals: 1 },
-    { value: 2, suffix: 'hr', label: 'Express delivery' },
-  ],
-  brands: ['Sony', 'JBL', 'Apple', 'Nike', 'Adidas', "Levi's", 'Dyson', 'Instant Pot', 'IKEA', 'Samsung', 'Puma', 'Bose'],
   navLinks: [
-    { to: '/products', label: 'Shop' },
+    { to: '/products', label: 'Shop all' },
+    { to: '/products?sort=newest', label: 'New arrivals' },
     { to: '/products?sort=trending', label: 'Trending' },
-    { to: '/products?sort=newest', label: 'New in' },
     { to: '/products?isFeatured=true', label: 'Featured' },
   ],
   popularSearches: ['Headphones', 'Sneakers', 'Watch', 'Laptop', 'Kitchen', 'Books'],
-  perks: [
-    { icon: 'Truck', title: 'Free shipping', desc: 'On every order above ₹500.' },
-    { icon: 'ShieldCheck', title: 'Secure payments', desc: 'Encrypted checkout, always.' },
-    { icon: 'Zap', title: '2-hour express', desc: 'Same-day in select cities.' },
-    { icon: 'RotateCcw', title: '30-day returns', desc: 'Changed your mind? No problem.' },
-  ],
 };
 
-/** Colourways of the 3D hero model (order matches the GLB's KHR_materials_variants) */
+// These slugs are accepted by ProductService, even before the categories API responds.
+export const DEPARTMENTS = [
+  ['electronics', 'Electronics'], ['fashion', 'Fashion'], ['home-kitchen', 'Home & Kitchen'],
+  ['sports', 'Sports & Fitness'], ['beauty', 'Beauty'], ['books', 'Books'],
+].map(([slug, name]) => ({ slug, name, image: `/studio/${slug}.webp` }));
+
+// Keep the order of KHR_materials_variants in shoe.glb.
 export const COLORWAYS = [
-  { id: 'midnight', name: 'Midnight', accent: '#3db4ea', swatch: '#1f7ba5', poster: '/models/shoe-midnight.webp' },
-  { id: 'beach', name: 'Beach', accent: '#f0a7a0', swatch: '#c79496', poster: '/models/shoe-beach.webp' },
-  { id: 'street', name: 'Street', accent: '#ff4d62', swatch: '#d8334a', poster: '/models/shoe-street.webp' },
+  { id: 'midnight', name: 'Midnight blue', accent: '#1951ed', sky: '#acd6ff', poster: '/models/shoe-midnight.webp' },
+  { id: 'beach', name: 'Rose sand', accent: '#a03f58', sky: '#f9c9c7', poster: '/models/shoe-beach.webp' },
+  { id: 'street', name: 'Street red', accent: '#ce1b37', sky: '#bac2d1', poster: '/models/shoe-street.webp' },
 ];

@@ -1,43 +1,41 @@
-# ShopAI frontend (redesign)
+# ShopAI storefront
 
-Drop-in replacement for your `frontend/` folder. Same API layer, Redux store, hooks, routes and backend contract; new visual layer and a real 3D hero.
+![ShopAI with the Midnight blue sneaker and the category strip](docs/shopai-studio.webp)
 
-```bash
-cp ../old-frontend/.env .env      # keep your existing env (VITE_API_URL, Stripe key)
-npm install
+The homepage features a rotatable sneaker, three material finishes and a direct link to the sneaker search results. The sneaker is a campaign model. The products, inventory and prices come from the store API.
+
+## Run locally
+
+Use Node.js 20 or 22 and npm. Run these commands in the frontend directory.
+
+```sh
+npm ci
+cp .env.example .env.local
 npm run dev
 ```
 
-## What changed
+Set `VITE_API_URL` to your backend URL including `/api`. Without a value, the frontend uses same-origin `/api`. Use a Stripe test publishable key to test checkout. Never put private keys in frontend configuration.
 
-| Area | Before | Now |
-|---|---|---|
-| Hero | Unsplash carousel | **Real 3D sneaker** (GLB, Draco + WebP, 1.3 MB) with drag-rotate + inertia, 3 live colourways (glTF `KHR_materials_variants`), colourway-themed accent, scroll-linked motion |
-| Navigation | Fixed bar | Floating glass pill, animated active state, **⌘K search palette** with live results, mobile full-screen menu |
-| Product card | Basic | Hover image swap, wishlist spring, **quick view**, add-to-bag success state, low-stock urgency, touch-friendly add button |
-| Home | Sections | Brand marquee, bento categories, **scroll-snap product sliders**, deal of the day with countdown, editorial duo, perks, join CTA, **recently viewed** (localStorage) |
-| Products | Sidebar + grid | Sticky toolbar, category chips, sort menu, active-filter pills, filter sidebar / mobile bottom sheet. Filters are URL-driven |
-| Product detail | Tabs | Hover-zoom gallery, accordion, rating histogram, sticky buy bar, 3 related rails |
-| Cart drawer | List | **Free-shipping progress**, promo-code field (wired to your `applyCoupon`), summary |
-| Fonts | Google Fonts | Self-hosted (`@fontsource`): Instrument Serif, Inter Variable, JetBrains Mono |
+Build with `npm run build` and test the new build with `npm run preview`. For deployment, set the base directory to `frontend`, run the build and publish the generated `dist` directory. Rebuild from source for each release. The deployment needs a single-page app fallback for direct product links. Netlify can use the existing `public/_redirects` file.
 
-Checkout, Orders, Order details, Profile, Admin and the Auth modal are **not rewritten**. They inherit the new look through the retuned `obsidian` / `gold` tokens and `.glass`, `.btn-*`, `.input-field` classes.
+## Design and controls
 
-## Edit marketing copy in one place
-`src/config/site.js`: announcements, stats, brand list, nav links, perks, colourways.
-**The stats (30+ brands, 1M+ customers, 4.8, 2hr) are carried over from your old hero. Replace them with real numbers.**
+- The hero in `src/components/home/Hero.jsx` uses a scoped GSAP timeline for its entrance and colour changes. The theme and responsive layout live in `src/studio.css`.
+- Drag the shoe horizontally, use the rotation button or focus the shoe and press the arrow keys. Home resets the view. The local GLB model and Draco decoder load separately from the initial page. Three.js renders on demand and pauses off screen.
+- Reduced motion, Save-Data, limited memory or unavailable WebGL switch to static views of the same three finishes. Keep the poster paths and material order in `src/config/site.js` in sync with the GLB.
+- The catalog preserves search, sorting and filters in the URL. Product images try other photos from the same product when a thumbnail fails. Use Ctrl+K or ⌘K for search.
+- Public pages open during session restoration. Account, checkout and admin routes wait for the existing session checks.
 
-## Bug fixed on the way
-"Buy now" used `window.location.href`, which reloaded the app and dropped Redux state. It now navigates client-side and only proceeds if add-to-cart succeeded.
+## Quick verification
 
-## 3D notes
-- Lazy-loaded (`three` + r3f are separate chunks, ~305 KB gz); first paint uses a baked poster.
-- Falls back to the poster for: reduced-motion, Save-Data, no WebGL, memory ≤ 1 GB. Rendering pauses when the hero is off-screen.
-- Draco decoder is served from `/public/draco`; no CDN dependency.
-- To swap the model: replace `public/models/shoe.glb` (keep it ≤ ~2 MB: `gltf-transform optimize`), update `COLORWAYS` in `site.js`, and re-bake the posters. If your model has no `KHR_materials_variants` it still renders; the colour chips just won't change materials.
-
-## 21st.dev
-I could not install from 21st.dev here (its registry needs your personal API key). The components were hand-built in the same stack (shadcn-style `cn()`, Tailwind, Framer Motion) following the patterns of its ecommerce product cards, hero and bento blocks. To use originals instead, open the component page on 21st.dev, copy its **Install** command (`npx shadcn@latest add "https://21st.dev/r/..."`) and run it in this folder; check each component's licence first. Natural swaps: `ProductCard.jsx`, `CategoryBento.jsx`, `Footer.jsx`.
+1. Change each finish, drag the model, then reset it with Home. Repeat with reduced motion enabled and verify that each finish has a poster.
+2. Open the sneaker results. Try Quick view and Add to bag as a guest. Check the sign-in prompt and Escape.
+3. On a phone, open a department, change a filter and open a product. Check the gallery and buy controls.
+4. With a test shopper, add a product, change the quantity and review the checkout page. Use test integrations if checking payments.
+5. Simulate an unavailable catalog. Verify that the category links, hero and retry control remain available.
 
 ## Credits
-Sneaker model "Materials Variants Shoe" © 2021 Shopify, licensed **CC BY 4.0** (attribution is in the footer; keep it).
+
+The [Materials Variants Shoe](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/MaterialsVariantsShoe) model © 2021 Shopify is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The storefront changes the presentation, lighting and viewing angle. Keep the footer attribution.
+
+Campaign and department photographs were resized and compressed from Unsplash. Original images include the [sky](https://images.unsplash.com/photo-1601297183305-6df142704ea2), [headphones](https://images.unsplash.com/photo-1505740420928-5e560c06d30e), [fashion](https://images.unsplash.com/photo-1515886657613-9f3515b0c78f), [sofa](https://images.unsplash.com/photo-1555041469-a586c61ea9bc), [fitness](https://images.unsplash.com/photo-1517836357463-d25dfeac3438), [skincare](https://images.unsplash.com/photo-1620916566398-39f1143ab7be) and [books](https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c).
