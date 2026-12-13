@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateOrderNumber } from '../src/models/Order.model.js';
 
-test('Checkout Concurrency: 500 concurrent order creations generate 100% unique collision-free order numbers', () => {
+test('Order numbers: 500 sequential samples are distinct', () => {
   const generatedNumbers = new Set();
   const count = 500;
 
