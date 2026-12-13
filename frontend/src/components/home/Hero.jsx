@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, Rotate3D, RotateCcw } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Rotate3D, RotateCcw } from 'lucide-react';
 import { useReducedMotion } from 'framer-motion';
 import { gsap } from 'gsap';
 import ShoeStage from './ShoeStage.jsx';
@@ -39,36 +39,46 @@ export default function Hero() {
   const choose = (i) => {
     if (i === variant) return;
     setVariant(i);
+    setTurned(false);
     model.current?.reset();
   };
   return (
-    <section ref={root} className="campaign" aria-labelledby="campaign-title"
+    <section ref={root} className="campaign sneaker-campaign" aria-labelledby="campaign-title"
       style={{ '--finish': cw.accent, '--sky': cw.sky }} data-finish={cw.id}>
       <div className="container-app campaign-grid">
         <div className="campaign-copy">
-          <p className="campaign-detail campaign-label">The sneaker edit</p>
+          <p className="campaign-detail campaign-label">Sneaker collection</p>
           <h1 id="campaign-title">
-            <span className="campaign-line"><span>Find your</span></span>{' '}
+            <span className="campaign-line"><span>Own your</span></span>{' '}
             <span className="campaign-line"><span>stride.</span></span>
           </h1>
-          <p className="campaign-detail campaign-description">Discover everyday sneakers and performance picks that move with you.</p>
+          <p className="campaign-detail campaign-description">Explore everyday sneakers in three colours, then find your next pair.</p>
           <div className="campaign-detail campaign-actions">
-            <Link to="/products?q=sneakers">Shop sneakers <ArrowUpRight size={20} /></Link>
-            <Link to="/products">Explore all</Link>
+            <Link to="/products?q=sneakers">Shop sneakers</Link>
+            <Link to="/products">Shop all</Link>
           </div>
         </div>
         <div className="studio">
-          <svg className="orbit" viewBox="0 0 800 510" aria-hidden="true">
-            <g transform="rotate(-20 400 254)" fill="none" stroke="white">
-              <ellipse cx="400" cy="254" rx="385" ry="149" strokeWidth="1.5" />
-              <ellipse cx="400" cy="254" rx="411" ry="168" opacity=".55" strokeDasharray="3 9" />
-              <g fill="white"><circle cx="62" cy="183" r="5"/><circle cx="710" cy="342" r="5"/></g>
-            </g>
-          </svg>
+          <div className="orbit" aria-hidden="true">
+            <div className="studio-sky" />
+            <svg viewBox="0 0 640 540">
+              <g fill="none" stroke="currentColor" transform="rotate(-27 320 270)">
+                <ellipse cx="320" cy="270" rx="357" ry="147" opacity=".7" />
+                <ellipse cx="320" cy="270" rx="376" ry="163" strokeDasharray="4 9" opacity=".7" />
+                <circle fill="currentColor" cx="55" cy="172" r="6" />
+                <circle fill="currentColor" cx="585" cy="368" r="6" />
+              </g>
+            </svg>
+          </div>
           <div className="studio-product">
             <ShoeStage variant={variant} controls={model} onLive={setLive} onTurn={setTurned} />
           </div>
           <div className="studio-tools campaign-detail">
+            <div className="finish-control">
+              <button aria-label="Previous colour" onClick={() => choose((variant + COLORWAYS.length - 1) % COLORWAYS.length)}><ChevronLeft /></button>
+              <span className="finish-name" aria-live="polite">{cw.name}</span>
+              <button aria-label="Next colour" onClick={() => choose((variant + 1) % COLORWAYS.length)}><ChevronRight /></button>
+            </div>
             {live && !reduced && (
               <button className="rotate-hint" onClick={() => turned ? model.current?.reset() : model.current?.rotate(Math.PI / 2)}
                 aria-label={turned ? 'Reset 3D view' : 'Rotate sneaker 90 degrees'}>
@@ -76,7 +86,6 @@ export default function Hero() {
               </button>
             )}
             <div className="finish-picker" role="group" aria-label="Sneaker colour">
-              <span className="finish-name" aria-live="polite">{cw.name}</span>
               {COLORWAYS.map((c, i) => (
                 <button key={c.id} aria-label={c.name} aria-pressed={variant === i} title={c.name}
                   onClick={() => choose(i)}>
