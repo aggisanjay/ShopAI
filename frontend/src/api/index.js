@@ -84,13 +84,13 @@ api.interceptors.response.use(
         return result;
       } catch (retryError) {
         toast.dismiss('retry');
-        toast.error('Server is slow to respond. Please try again shortly.');
+        toast.error('Server is slow to respond. Please try again shortly.', { id: 'slow-server' });
         return Promise.reject(retryError);
       }
     }
 
     if (!error.response) {
-      toast.error('Network error. Check your connection and try again.');
+      toast.error('Check your connection and try again.', { id: 'offline' });
       return Promise.reject({ ...error, message: 'Network error' });
     }
 

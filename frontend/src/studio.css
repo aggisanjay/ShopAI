@@ -217,3 +217,104 @@
  .collection-title h2 { font-size:clamp(21px,6.7vw,27px); }
  .collection-title a { white-space:nowrap; }
 }
+
+/* The sneaker studio uses the same image, GLB and selection controls on every viewport. */
+.sneaker-campaign {
+  --highlight:#deff5e;
+  --haze:#1648e6;
+  background:radial-gradient(ellipse 79% 125% at 87% 18%,var(--haze),transparent 92%),#0a1126;
+  color:#fff;
+}
+.sneaker-campaign[data-finish=beach] { --highlight:#ffd2bd; --haze:#a3385c; }
+.sneaker-campaign[data-finish=street] { --highlight:#ffa787; --haze:#a12032; }
+.sneaker-campaign::before,.sneaker-campaign::after { display:none; }
+.sneaker-campaign .campaign-grid { grid-template-columns:41% 59%; min-height:clamp(550px,45vw,680px); }
+.sneaker-campaign .campaign-label { color:var(--highlight); font-size:.82rem; font-weight:600; }
+.sneaker-campaign .campaign-label::before {
+  width:31px; height:15px; transform:skewX(-24deg);
+  background:repeating-linear-gradient(90deg,currentColor 0 6px,transparent 6px 10px);
+}
+.sneaker-campaign h1 {
+  font:800 min(6.4vw,100px)/1.05 "Manrope Variable",Inter,system-ui,sans-serif;
+  margin-block:25px 21px; letter-spacing:-.065em; color:#fff;
+}
+.sneaker-campaign .campaign-line:last-child { font-size:1.28em; }
+.sneaker-campaign .campaign-line:last-child { color:var(--highlight); }
+.sneaker-campaign .campaign-description { font-size:clamp(1rem,1.3vw,1.2rem); color:#e1e7fa; max-width:23em; }
+.sneaker-campaign .campaign-actions a:first-child { background:var(--highlight); color:#111620; border-radius:8px; padding-inline:29px; }
+.sneaker-campaign .campaign-actions a:first-child:hover { background:white; }
+.sneaker-campaign .campaign-actions a:last-child:hover { color:var(--highlight); }
+.sneaker-campaign :focus-visible { outline:3px solid white; outline-offset:4px; }
+.sneaker-campaign .orbit { width:100%; left:0; height:86%; top:0; opacity:1; color:var(--highlight); display:grid; place-items:center; }
+.sneaker-campaign .orbit svg { position:absolute; width:108%; max-width:none; height:112%; }
+.studio-sky {
+  width:min(80%,38vw,575px); aspect-ratio:1; border-radius:50%;
+  background:linear-gradient(180deg,#6db2ff12,#add3ff77),url('/studio/sky.webp') center / cover;
+  box-shadow:inset 0 0 0 1px #ffffff60; transform:translateY(2%);
+}
+.sneaker-campaign:not([data-finish=midnight]) .studio-sky {
+  background:linear-gradient(160deg,var(--sky),#faf2df66),url('/studio/sky.webp') center / cover;
+  background-blend-mode:screen;
+}
+.sneaker-campaign .studio-product { width:104%; height:90%; top:0; left:-2%; }
+.sneaker-campaign .studio-poster { filter:drop-shadow(0 16px 20px #0b172548); }
+.sneaker-campaign .studio-tools { left:3%; bottom:5%; gap:10px; }
+.finish-control { display:flex; align-items:center; gap:6px; }
+.finish-control button,.sneaker-campaign .finish-picker button {
+  display:grid; place-items:center; border:1px solid #ffffff59; border-radius:50%; width:42px; height:42px;
+  background:#ffffff0c; transition:background .2s,border-color .2s;
+}
+.finish-control button:hover { background:#ffffff29; }
+.finish-control button svg { width:19px; }
+.sneaker-campaign .finish-name { margin:0; width:8em; text-align:center; font-size:.925rem; font-weight:600; display:block; }
+.sneaker-campaign .finish-picker { gap:10px; margin:0; }
+.sneaker-campaign .finish-picker button { background:#fff4; width:clamp(62px,5vw,75px); height:auto; border-radius:10px; aspect-ratio:1.32; }
+.sneaker-campaign .finish-picker button[aria-pressed=true] { background:white; border-color:#fff; box-shadow:0 0 0 2px #0c1425,0 0 0 4px var(--highlight); }
+.sneaker-campaign .finish-picker button:hover { background:#ffffffaf; }
+.sneaker-campaign .rotate-hint { color:#f3f6ff; text-shadow:0 1px 4px #0007; font-size:.88rem; }
+.tile-stock { font-size:.84rem; font-weight:550; color:#a83f20; margin-top:.5rem; }
+.catalog-page header h1 { font-size:clamp(2.1rem,4.6vw,4.25rem); line-height:1.08; }
+.catalog-page header h1 span { color:#2152d9; font-style:normal; }
+.catalog-page input[type=search] { background:#f4f6fa; border-color:#e4e7ee; }
+.catalog-page .container-app { scroll-margin-top:calc(var(--nav-height) + 12px); }
+.stock-toggle { height:44px; flex-shrink:0; display:flex; align-items:center; justify-content:center; gap:8px; padding-inline:12px; font-size:.875rem; font-weight:550; }
+.stock-toggle span { width:17px; height:17px; display:grid; place-items:center; border-radius:5px; border:1px solid #a0abc1; }
+.stock-toggle[aria-pressed=true] span { background:#1d4eea; color:white; border-color:#1d4eea; }
+@media(max-width:1090px) {
+  .sneaker-campaign .studio-tools { left:0; }
+  .sneaker-campaign .rotate-hint { position:absolute; bottom:calc(100% + 10px); left:0; }
+  .sneaker-campaign .studio-product { top:-2%; }
+  .sneaker-campaign .finish-picker button { width:56px; }
+  .sneaker-campaign .campaign-actions { gap:18px; }
+  .sneaker-campaign .campaign-actions a:first-child { padding-inline:20px; }
+}
+@media(max-width:860px) {
+  .catalog-tools { flex-wrap:wrap; justify-content:space-between; gap:7px; }
+  .catalog-categories { flex:1 0 100%; order:3; }
+  .stock-toggle { padding-inline:4px; margin-right:auto; }
+
+}
+@media(max-width:720px) {
+  .sneaker-campaign .campaign-grid { grid-template-columns:100%; min-height:auto; }
+  .sneaker-campaign .campaign-copy { padding:32px 0 0; }
+  .sneaker-campaign .campaign-label { font-size:.75rem; }
+  .sneaker-campaign h1 { margin:18px 0 12px; font-size:min(14.5vw,84px); }
+  .sneaker-campaign .campaign-description { max-width:24rem; }
+  .sneaker-campaign .campaign-actions { margin-top:20px; gap:24px; }
+  .sneaker-campaign .studio { height:clamp(333px,95vw,490px); margin-top:0; }
+  .sneaker-campaign .orbit { height:82%; }
+  .sneaker-campaign .studio-sky { width:min(66vw,334px); }
+  .sneaker-campaign .studio-product { width:103%; left:-1.5%; top:0; height:82%; }
+  .sneaker-campaign .studio-tools { bottom:22px; gap:4px; }
+  .sneaker-campaign .rotate-hint { left:auto; right:0; font-size:.79rem; }
+  .sneaker-campaign .finish-name { font-size:.825rem; width:7.7em; }
+  .finish-control { gap:0; }
+  .finish-control button { width:36px; height:38px; }
+  .sneaker-campaign .finish-picker { gap:7px; }
+  .sneaker-campaign .finish-picker button { width:clamp(43px,13vw,58px); }
+}
+@media(max-width:374px) {
+  .sneaker-campaign .finish-control button { display:none; }
+  .catalog-tools { column-gap:4px; }
+  .stock-toggle { gap:5px; padding:0; font-size:.8125rem; }
+}

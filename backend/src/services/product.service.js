@@ -34,7 +34,10 @@ export class ProductService {
       if (query.maxPrice) filter.price.$lte = parseFloat(query.maxPrice);
     }
     if (query.rating) filter.rating = { $gte: parseFloat(query.rating) };
-    if (query.inStock === 'true') filter.stock = { $gt: 0 };
+    if (query.inStock === 'true') {
+      // Match the units available to buy on product cards, including older products.
+      filter.$expr = { $gt: ['$stock', { $ifNull: ['$reservedStock', 0] }] };
+    }
     if (query.isFeatured === 'true') filter.isFeatured = true;
     if (query.tags) filter.tags = { $in: query.tags.split(',') };
 
