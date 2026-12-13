@@ -33,6 +33,12 @@ const cosineSimilarity = (a, b) => {
   return denom === 0 ? 0 : dot / denom;
 };
 
+// $in selects a set of IDs but MongoDB does not guarantee their ranking.
+function rankedProducts(ids, products) {
+  const byId = new Map(products.map(product => [String(product._id), product]));
+  return ids.map(id => byId.get(String(id))).filter(Boolean);
+}
+
 export class RecommendationService {
   async trackEvent(data) {
     try {
@@ -136,7 +142,7 @@ export class RecommendationService {
     const similarUserEvents = await Event.aggregate([
       { $match: { product: { $in: objectIds }, user: { $ne: new Types.ObjectId(userId) } } },
       { $group: { _id: '$user', eventCount: { $sum: 1 } } },
-      { $sort: { eventCount: -1 } },
+      { $sort: { eventCount: -1, _id: 1 } },
       { $limit: 10 },
     ]);
 
@@ -152,22 +158,24 @@ export class RecommendationService {
         },
       },
       { $group: { _id: '$product', score: { $sum: 1 } } },
-      { $sort: { score: -1 } },
+      { $sort: { score: -1, _id: 1 } },
       { $limit: limit },
     ]);
 
     const productIds = recommendations.map(r => r._id);
-    return Product.find({ _id: { $in: productIds }, isActive: true, isPublished: true })
+    const products = await Product.find({ _id: { $in: productIds }, isActive: true, isPublished: true })
       .select('-embedding -contentVector -costPrice')
       .populate('category', 'name slug')
       .limit(limit)
       .lean();
+    return rankedProducts(productIds, products);
   }
 
   /**
    * Deterministic personalized recommendations with cold-start fallback
    */
   async getPersonalizedRecommendations(userId, limit = 20) {
+    if (!Number.isSafeInteger(limit) || limit < 1) return [];
     if (!userId) {
       return this.getTrendingRecommendations(limit);
     }
@@ -177,15 +185,17 @@ export class RecommendationService {
       const [contentBased, collaborative, trending] = await Promise.allSettled([
         this.getPersonalContentBased(userId, Math.ceil(limit * 0.5)),
         this.getCollaborativeRecommendations(userId, Math.ceil(limit * 0.3)),
-        this.getTrendingRecommendations(Math.ceil(limit * 0.2)),
+        // Backfill missing or overlapping candidates even for users with no prior activity.
+        this.getTrendingRecommendations(limit),
       ]);
 
       const seenIds = new Set();
       const results = [];
 
       const addProducts = (products, weight) => {
-        if (!products?.value) return;
+        if (products.status !== 'fulfilled') return;
         for (const p of products.value) {
+          if (results.length === limit) break;
           const id = p._id.toString();
           if (!seenIds.has(id)) {
             seenIds.add(id);
@@ -198,13 +208,10 @@ export class RecommendationService {
       addProducts(collaborative, 0.3);
       addProducts(trending, 0.2);
 
-      // Cold start fallback: if user has no history and recommendations are empty
-      if (results.length === 0) {
-        return this.getTrendingRecommendations(limit);
-      }
+      if (results.length === 0 && trending.status === 'rejected') throw trending.reason;
 
       businessRecommendationImpressionsTotal.inc({ strategy: 'personalized' });
-      return results.slice(0, limit);
+      return results;
     }, CACHE_TTL.RECO_USER, 'reco_personalized');
   }
 
@@ -231,7 +238,7 @@ export class RecommendationService {
       category: { $in: preferredCategories },
     })
       .select('-embedding -contentVector -costPrice')
-      .sort({ trendingScore: -1 })
+      .sort({ trendingScore: -1, _id: 1 })
       .limit(limit)
       .lean();
   }
@@ -241,7 +248,7 @@ export class RecommendationService {
     return fetchOrSet(cacheKey, async () => {
       const products = await Product.find({ isActive: true, isPublished: true })
         .select('-embedding -contentVector -costPrice')
-        .sort({ trendingScore: -1, purchaseCount: -1 })
+        .sort({ trendingScore: -1, purchaseCount: -1, _id: 1 })
         .limit(limit)
         .lean();
 
@@ -263,14 +270,15 @@ export class RecommendationService {
         { $unwind: '$items' },
         { $match: { 'items.product': { $ne: new Types.ObjectId(productId) } } },
         { $group: { _id: '$items.product', count: { $sum: 1 } } },
-        { $sort: { count: -1 } },
+        { $sort: { count: -1, _id: 1 } },
         { $limit: limit },
       ]);
 
       const productIds = result.map(r => r._id);
-      return Product.find({ _id: { $in: productIds }, isActive: true, isPublished: true })
+      const products = await Product.find({ _id: { $in: productIds }, isActive: true, isPublished: true })
         .select('-embedding -contentVector -costPrice')
         .lean();
+      return rankedProducts(productIds, products);
     }, CACHE_TTL.RECO_FBT, 'reco_fbt');
   }
 
@@ -311,7 +319,9 @@ export class RecommendationService {
    * Offline evaluation metrics (Precision@K, Recall@K, NDCG@K)
    */
   evaluateRecommendations(recommendedIds, groundTruthIds, k = 10) {
+    if (!Number.isSafeInteger(k) || k < 1) throw new RangeError('k must be a positive integer');
     const topK = recommendedIds.slice(0, k);
+    const seen = new Set();
     const truthSet = new Set(groundTruthIds.map(String));
 
     let hits = 0;
@@ -319,20 +329,22 @@ export class RecommendationService {
     let idcg = 0;
 
     topK.forEach((id, idx) => {
-      const isRelevant = truthSet.has(String(id));
-      if (isRelevant) {
+      // Duplicate predictions occupy their original rank but earn no extra credit.
+      const key = String(id);
+      if (truthSet.has(key) && !seen.has(key)) {
+        seen.add(key);
         hits++;
         dcg += 1 / Math.log2(idx + 2);
       }
     });
 
-    const maxHits = Math.min(k, groundTruthIds.length);
+    const maxHits = Math.min(k, truthSet.size);
     for (let i = 0; i < maxHits; i++) {
       idcg += 1 / Math.log2(i + 2);
     }
 
-    const precisionAtK = topK.length > 0 ? hits / topK.length : 0;
-    const recallAtK = groundTruthIds.length > 0 ? hits / groundTruthIds.length : 0;
+    const precisionAtK = hits / k;
+    const recallAtK = truthSet.size > 0 ? hits / truthSet.size : 0;
     const ndcgAtK = idcg > 0 ? dcg / idcg : 0;
 
     return {
