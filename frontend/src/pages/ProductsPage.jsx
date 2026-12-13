@@ -25,10 +25,19 @@ function readFilters(sp) {
 
 function SortMenu({ value, onChange }) {
   const [open, setOpen] = useState(false);
+  const trigger = useRef(null);
+  useEffect(() => {
+    if (!open) return;
+    const escape = (event) => {
+      if (event.key === 'Escape') { setOpen(false); trigger.current?.focus(); }
+    };
+    document.addEventListener('keydown', escape);
+    return () => document.removeEventListener('keydown', escape);
+  }, [open]);
   const cur = SORTS.find((s) => s.value === value) || SORTS[0];
   return (
     <div className="relative">
-      <button onClick={() => setOpen((o) => !o)} aria-haspopup="listbox" aria-expanded={open}
+      <button ref={trigger} onClick={() => setOpen((o) => !o)} aria-haspopup="listbox" aria-expanded={open}
         className="flex h-11 items-center gap-2 rounded-full border border-cream/10 bg-cream/[0.03] pl-4 pr-3 text-sm text-cream transition-colors hover:bg-cream/[0.08]">
         <span className="hidden text-obsidian-400 sm:inline">Sort</span>{cur.label}<ChevronDown className={cn('h-4 w-4 text-obsidian-400 transition-transform', open && 'rotate-180')} />
       </button>
@@ -39,7 +48,7 @@ function SortMenu({ value, onChange }) {
             <motion.ul role="listbox" initial={{ opacity: 0, y: 8, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 8, scale: 0.97 }} transition={{ duration: 0.18 }}
               className="glass-dark absolute right-0 top-full z-30 mt-2 w-64 overflow-hidden rounded-3xl p-2 shadow-2xl">
               {SORTS.map(({ value: v, label, Icon }) => (
-                <li key={v}><button role="option" aria-selected={v === value} onClick={() => { onChange(v); setOpen(false); }}
+                <li key={v}><button role="option" aria-selected={v === value} onClick={() => { onChange(v); setOpen(false); trigger.current?.focus(); }}
                   className="flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-sm text-obsidian-200 transition-colors hover:bg-cream/[0.07] hover:text-cream">
                   <Icon className="h-4 w-4 text-obsidian-400" />{label}{v === value && <Check className="ml-auto h-4 w-4 text-accent" />}
                 </button></li>
@@ -114,6 +123,9 @@ export default function ProductsPage() {
     setSearchParams(params, { replace: true });
   };
   const reset = () => setSearchParams({}, { replace: true });
+  const clearFilters = () => applyFilters({
+    category: null, minPrice: null, maxPrice: null, rating: null, inStock: null, isFeatured: null,
+  });
 
   const title = searchQuery ? <>Results for <span className="italic text-obsidian-400">“{searchQuery}”</span></>
     : filters.isFeatured === 'true' ? <>Featured <span className="italic text-obsidian-400">picks</span></>
@@ -123,19 +135,20 @@ export default function ProductsPage() {
 
   const activeCat = categories.find((c) => c._id === filters.category || c.slug === filters.category);
   const pills = [
+    filters.isFeatured && { k: 'featured', label: 'Featured', clear: { isFeatured: null } },
     activeCat && { k: 'category', label: activeCat.name, clear: { category: null } },
     (filters.minPrice != null || filters.maxPrice != null) && { k: 'price', label: `₹${Number(filters.minPrice).toLocaleString()}${filters.maxPrice ? ` – ₹${Number(filters.maxPrice).toLocaleString()}` : '+'}`, clear: { minPrice: null, maxPrice: null } },
     filters.rating && { k: 'rating', label: `${filters.rating}★ & up`, clear: { rating: null } },
     filters.inStock && { k: 'stock', label: 'In stock', clear: { inStock: null } },
   ].filter(Boolean);
-  const activeFilterCount = [filters.minPrice || filters.maxPrice, filters.rating, filters.inStock].filter(Boolean).length;
+  const activeFilterCount = [filters.minPrice != null || filters.maxPrice != null, filters.rating, filters.inStock].filter(Boolean).length;
 
   return (
-    <div className="min-h-screen pt-8 sm:pt-12">
+    <div className="catalog-page min-h-screen pt-8 sm:pt-12">
       <div className="container-app" ref={topRef}>
         <header className="flex flex-wrap items-end justify-between gap-6 pb-8 [&>div]:min-w-0">
           <div>
-            <p className="eyebrow mb-3">{pagination ? `${pagination.total.toLocaleString()} ${pagination.total === 1 ? 'product' : 'products'}` : 'Shop'}</p>
+            <p className="eyebrow mb-3" role="status">{isLoading ? 'Searching…' : pagination ? `${pagination.total.toLocaleString()} ${pagination.total === 1 ? 'product' : 'products'}` : 'Shop'}</p>
             <h1 className="font-display text-4xl leading-tight tracking-[-0.055em] sm:text-6xl break-words">{!searchQuery && activeCat ? activeCat.name : title}</h1>
           </div>
           <div className="relative w-full sm:w-80">
@@ -148,8 +161,8 @@ export default function ProductsPage() {
 
         {/* sticky toolbar: category chips + sort + filters */}
         <div className="sticky top-[var(--nav-height)] z-30 border-y border-cream/10 bg-ink py-3">
-          <div className="flex items-center gap-3">
-            <div className="no-scrollbar flex flex-1 items-center gap-2 overflow-x-auto">
+          <div className="catalog-tools flex items-center gap-3">
+            <div className="catalog-categories no-scrollbar flex flex-1 items-center gap-2 overflow-x-auto">
               {[{ _id: null, name: 'All' }, ...categories].map((c) => {
                 const on = (c._id ? activeCat?._id === c._id : !filters.category) && !filters.isFeatured;
                 return (
@@ -158,6 +171,10 @@ export default function ProductsPage() {
                 );
               })}
             </div>
+            <button type="button" className="stock-toggle" aria-pressed={filters.inStock === 'true'}
+              onClick={() => applyFilters({ inStock: filters.inStock ? null : 'true' })}>
+              <span>{filters.inStock && <Check size={14} />}</span>In stock
+            </button>
             <SortMenu value={filters.sort} onChange={(v) => applyFilters({ sort: v })} />
             <button onClick={() => setDrawer(true)} aria-label="Filters" className="relative flex h-11 items-center gap-2 rounded-full border border-cream/10 bg-cream/[0.03] px-4 text-sm transition-colors hover:bg-cream/[0.08] lg:hidden">
               <SlidersHorizontal className="h-4 w-4" /><span className="hidden sm:inline">Filters</span>
@@ -173,7 +190,7 @@ export default function ProductsPage() {
                 {p.label}<X className="h-3.5 w-3.5 text-obsidian-400 group-hover:text-red-700" />
               </button>
             ))}
-            <button onClick={reset} className="px-2 text-[13px] text-obsidian-400 underline-offset-4 hover:text-cream hover:underline">Clear all</button>
+            <button onClick={clearFilters} className="px-2 text-[13px] text-obsidian-400 underline-offset-4 hover:text-cream hover:underline">Clear all</button>
           </div>
         )}
 

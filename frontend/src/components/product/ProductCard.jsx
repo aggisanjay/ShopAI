@@ -19,7 +19,8 @@ export default function ProductCard({ product, className }) {
   const [state, setState] = useState('idle');
   const [quick, setQuick] = useState(false);
   const wished = wishlist.includes(product._id);
-  const out = product.stock - (product.reservedStock || 0) <= 0;
+  const remaining = product.stock - (product.reservedStock || 0);
+  const out = remaining <= 0;
   const discount = product.comparePrice > product.price ? Math.round((1 - product.price / product.comparePrice) * 100) : 0;
 
   const add = async () => {
@@ -64,6 +65,9 @@ export default function ProductCard({ product, className }) {
           {state === 'adding' ? <Loader2 className="animate-spin" /> : state === 'added' ? <Check /> : <Plus />}
         </button>
       </div>
+      {!out && product.trackInventory !== false && remaining <= 3 && (
+        <p className="tile-stock">Only {remaining} left</p>
+      )}
       {quick && <QuickView product={product} open onClose={() => setQuick(false)} />}
     </article>
   );
