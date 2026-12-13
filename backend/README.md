@@ -82,3 +82,19 @@ Executes warm-up, normal load (5 concurrency), and peak burst (15 concurrency) m
 Email:    admin@shopai.com
 Password: Admin@123
 ```
+
+## Checkout and webhook integration tests
+
+Run the backend suite against a local MongoDB replica set to exercise actual transactions. The replica tests create and drop a uniquely named test database on localhost. They use synthetic Stripe events signed in the test process. They do not require an API key, a live charge, or a running web server.
+
+From the backend directory, with dependencies installed and Docker available, use a free local port.
+
+```sh
+docker run --rm -d --name shopai-test-mongo -p 127.0.0.1:27019:27019 mongo:7.0 --replSet shoptest --port 27019 --bind_ip_all
+# Wait until MongoDB accepts connections before initiating the test replica set.
+docker exec shopai-test-mongo mongosh --port 27019 --quiet --eval 'rs.initiate({_id:"shoptest",members:[{_id:0,host:"127.0.0.1:27019"}]})'
+SHOPAI_TEST_MONGODB_URI='mongodb://127.0.0.1:27019/?replicaSet=shoptest' npm test
+docker stop shopai-test-mongo
+```
+
+Without `SHOPAI_TEST_MONGODB_URI`, the database suite is skipped. It covers two buyers competing for one item, concurrent payment deliveries, late failures, duplicate refunds, dispute association, signature rejection and rollback with a successful retry. The checkout and webhook paths require transaction support. Keep the unique index on `WebhookEvent.eventId` enabled.
