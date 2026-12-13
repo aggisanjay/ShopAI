@@ -9,7 +9,5 @@ const webhookEventSchema = new mongoose.Schema({
   createdAt: { type: Date, default: Date.now, expires: 30 * 24 * 60 * 60 }, // TTL 30 days
 });
 
-webhookEventSchema.index({ eventId: 1 }, { unique: true });
-
 const WebhookEvent = mongoose.model('WebhookEvent', webhookEventSchema);
 export default WebhookEvent;
