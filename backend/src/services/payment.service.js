@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import Stripe from 'stripe';
 import Order from '../models/Order.model.js';
 import Product from '../models/Product.model.js';
@@ -54,112 +55,98 @@ export class PaymentService {
       throw ApiError.badRequest(`Webhook signature error: ${err.message}`);
     }
 
-    // Webhook Deduplication / Idempotency Check
-    const existingEvent = await WebhookEvent.findOne({ eventId: event.id });
-    if (existingEvent && existingEvent.status === 'processed') {
-      logger.info(`Duplicate webhook event skipped: ${event.id} [${event.type}]`);
-      return { received: true, deduplicated: true };
-    }
+    const key = { eventId: event.id };
+    const duplicate = { received: true, deduplicated: true };
+    if (await WebhookEvent.exists({ ...key, status: 'processed' })) return duplicate;
 
-    // Record event as processing
-    await WebhookEvent.findOneAndUpdate(
-      { eventId: event.id },
-      { eventId: event.id, type: event.type, status: 'processing', metadata: event.data?.object?.id },
-      { upsert: true, new: true }
-    );
-
+    // Any provider lookup must happen outside the retryable database callback.
+    const object = event.data.object;
+    const chargeId = event.type === 'payment_intent.succeeded' ? await this.chargeId(object) : null;
+    let result;
     try {
-      switch (event.type) {
-        case 'payment_intent.succeeded':
-          await this.handlePaymentSuccess(event.data.object);
-          break;
+      result = await mongoose.connection.transaction(async (session) => {
+        // The unique event ID and all business writes commit together or roll back together.
+        const previous = await WebhookEvent.findOne(key).session(session);
+        if (previous?.status === 'processed') return duplicate;
+        await WebhookEvent.updateOne(key, {
+          $set: { type: event.type, status: 'processed', processedAt: new Date(), metadata: object.id },
+        }, { upsert: true, session });
 
-        case 'payment_intent.payment_failed':
-          await this.handlePaymentFailure(event.data.object);
-          break;
-
-        case 'charge.dispute.created':
-          await this.handleDispute(event.data.object);
-          break;
-
-        case 'charge.refunded':
-          await this.handleRefund(event.data.object);
-          break;
-
-        default:
-          logger.debug(`Unhandled Stripe event: ${event.type}`);
-      }
-
-      await WebhookEvent.findOneAndUpdate(
-        { eventId: event.id },
-        { status: 'processed', processedAt: new Date() }
-      );
-
-      return { received: true };
+        let metric;
+        switch (event.type) {
+          case 'payment_intent.succeeded': {
+            const { changed } = await orderService.confirmPayment(object.id, chargeId, session);
+            if (changed) metric = 'succeeded';
+            break;
+          }
+          case 'payment_intent.payment_failed':
+            if (await this.handlePaymentFailure(object, session)) metric = 'failed';
+            break;
+          case 'charge.refunded':
+            if (await this.handleRefund(object, session)) metric = 'refunded';
+            break;
+          case 'charge.dispute.created':
+            await this.handleDispute(object, session);
+            break;
+        }
+        return { received: true, metric };
+      });
     } catch (err) {
-      await WebhookEvent.findOneAndUpdate(
-        { eventId: event.id },
-        { status: 'failed', metadata: { error: err.message } }
-      );
+      // Concurrent first deliveries can race on the unique index instead of a write conflict.
+      if (err.code === 11000 && err.keyPattern?.eventId &&
+          await WebhookEvent.exists({ ...key, status: 'processed' })) return duplicate;
       throw err;
     }
-  }
-
-  async handlePaymentSuccess(paymentIntent) {
-    const order = await Order.findOne({ stripePaymentIntentId: paymentIntent.id });
-    if (!order) {
-      logger.error(`No order found for payment intent: ${paymentIntent.id}`);
-      return;
+    if (result.metric) {
+      businessPaymentTransactionsTotal.inc({ status: result.metric, payment_method: 'stripe' });
     }
-
-    const charges = await stripe.charges.list({ payment_intent: paymentIntent.id, limit: 1 });
-    const chargeId = charges.data[0]?.id;
-
-    await orderService.confirmPayment(paymentIntent.id, chargeId);
-    logger.info(`Payment confirmed for order: ${order.orderNumber}`);
+    return result.deduplicated ? duplicate : { received: true };
   }
 
-  async handlePaymentFailure(paymentIntent) {
-    const order = await Order.findOne({ stripePaymentIntentId: paymentIntent.id });
-    if (!order) return;
+  async chargeId(intent) {
+    const id = typeof intent.latest_charge === 'string' ? intent.latest_charge : intent.latest_charge?.id;
+    if (id) return id;
+    const charges = await stripe.charges.list({ payment_intent: intent.id, limit: 1 });
+    return charges.data[0]?.id;
+  }
 
-    if (order.status !== 'cancelled') {
-      order.paymentStatus = 'failed';
-      order.status = 'cancelled';
-      order.statusHistory.push({ status: 'cancelled', note: 'Payment failed via Stripe' });
-
-      // Correctness: Atomically release reserved inventory
-      for (const item of order.items) {
-        await Product.findByIdAndUpdate(item.product, {
-          $inc: { reservedStock: -item.quantity },
-        });
-      }
-
-      await order.save();
-      businessPaymentTransactionsTotal.inc({ status: 'failed', payment_method: 'stripe' });
-      logger.warn(`Payment failed and reserved inventory released for order: ${order.orderNumber}`);
+  async handlePaymentFailure(paymentIntent, session) {
+    const order = await Order.findOne({ stripePaymentIntentId: paymentIntent.id }).session(session);
+    if (!order) throw ApiError.notFound('Order not found for payment intent');
+    // Ignore late failures, including a new event ID for the same failed attempt.
+    if (order.paymentStatus !== 'pending' || order.status !== 'pending') return null;
+    order.paymentStatus = 'failed';
+    order.status = 'cancelled';
+    order.statusHistory.push({ status: 'cancelled', note: 'Payment failed via Stripe' });
+    for (const item of order.items) {
+      const update = await Product.updateOne(
+        { _id: item.product, reservedStock: { $gte: item.quantity } },
+        { $inc: { reservedStock: -item.quantity } },
+        { session }
+      );
+      if (update.modifiedCount !== 1) throw ApiError.conflict('Reservation mismatch. Reconciliation required.');
     }
+    return order.save({ session });
   }
 
-  async handleRefund(charge) {
-    const order = await Order.findOne({ stripeChargeId: charge.id });
-    if (!order) return;
-
+  async handleRefund(charge, session) {
+    const order = await Order.findOne({ stripeChargeId: charge.id }).session(session);
+    if (!order) throw ApiError.notFound('Order not found for refund');
+    if (order.paymentStatus === 'refunded') return null;
     order.paymentStatus = 'refunded';
     order.status = 'refunded';
     order.statusHistory.push({ status: 'refunded', note: `Payment refunded: ${charge.amount_refunded / 100}` });
-    await order.save();
-    businessPaymentTransactionsTotal.inc({ status: 'refunded', payment_method: 'stripe' });
+    return order.save({ session });
   }
 
-  async handleDispute(charge) {
-    const order = await Order.findOne({ stripeChargeId: charge.payment_intent });
-    if (!order) return;
-
-    order.adminNote = `Dispute opened: ${charge.id}`;
+  async handleDispute(dispute, session) {
+    const chargeId = typeof dispute.charge === 'string' ? dispute.charge : dispute.charge?.id;
+    if (!chargeId) throw ApiError.badRequest('Missing disputed charge');
+    const order = await Order.findOne({ stripeChargeId: chargeId }).session(session);
+    if (!order) throw ApiError.notFound('Order not found for dispute');
+    order.adminNote = `Dispute opened: ${dispute.id}`;
     order.fraudScore = 100;
-    await order.save();
-    logger.warn(`Dispute opened for order: ${order.orderNumber}`);
+    await order.save({ session });
   }
 
   async refundOrder(orderId, reason = 'requested_by_customer') {
@@ -188,29 +175,18 @@ export class PaymentService {
     const paymentIntent = await stripe.paymentIntents.retrieve(order.stripePaymentIntentId);
 
     if (paymentIntent.status === 'succeeded') {
-      const charges = await stripe.charges.list({ payment_intent: paymentIntent.id, limit: 1 });
-      const chargeId = charges.data[0]?.id;
-
-      await orderService.confirmPayment(paymentIntent.id, chargeId);
-      logger.info(`Payment verified and confirmed for order: ${order.orderNumber}`);
-      return await Order.findById(order._id);
-    } else if (paymentIntent.status === 'requires_payment_method' || paymentIntent.status === 'canceled') {
-      if (order.status !== 'cancelled') {
-        order.paymentStatus = 'failed';
-        order.status = 'cancelled';
-        order.statusHistory.push({ status: 'cancelled', note: `Payment status: ${paymentIntent.status}` });
-
-        // Release reserved inventory
-        for (const item of order.items) {
-          await Product.findByIdAndUpdate(item.product, {
-            $inc: { reservedStock: -item.quantity },
-          });
-        }
-        await order.save();
-        businessPaymentTransactionsTotal.inc({ status: 'failed', payment_method: 'stripe' });
-      }
+      const chargeId = await this.chargeId(paymentIntent);
+      const result = await mongoose.connection.transaction(session =>
+        orderService.confirmPayment(paymentIntent.id, chargeId, session)
+      );
+      if (result.changed) businessPaymentTransactionsTotal.inc({ status: 'succeeded', payment_method: 'stripe' });
+      return result.order;
     }
-
+    if (['requires_payment_method', 'canceled'].includes(paymentIntent.status)) {
+      const failed = await mongoose.connection.transaction(session => this.handlePaymentFailure(paymentIntent, session));
+      if (failed) businessPaymentTransactionsTotal.inc({ status: 'failed', payment_method: 'stripe' });
+      return failed || Order.findById(order._id);
+    }
     return order;
   }
 }

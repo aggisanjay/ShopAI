@@ -10,16 +10,14 @@ import { addAnalyticsJob } from '../jobs/analytics.job.js';
 import logger from '../utils/logger.js';
 import {
   businessOrdersCreatedTotal,
-  businessPaymentTransactionsTotal,
   businessLowStockEventsTotal,
 } from '../observability/metrics.js';
 
 export class OrderService {
   async createOrder(userId, { shippingAddress, paymentMethod = 'stripe', couponCode, note }) {
-    const session = await mongoose.startSession();
-    session.startTransaction();
-
-    try {
+    // Retry transient write conflicts with a fresh stock snapshot. Keep side effects outside retries.
+    const { order, lowStockCount } = await mongoose.connection.transaction(async (session) => {
+      let lowStockCount = 0;
       // Fetch user's cart inside transaction
       const cart = await Cart.findOne({ user: userId })
         .populate('items.product')
@@ -59,7 +57,7 @@ export class OrderService {
 
         // Check low stock threshold
         if (updated.stock - updated.reservedStock <= updated.lowStockThreshold) {
-          businessLowStockEventsTotal.inc();
+          lowStockCount++;
         }
 
         const itemTotal = product.price * item.quantity;
@@ -127,43 +125,39 @@ export class OrderService {
       // Clear user cart
       await Cart.findByIdAndDelete(cart._id, { session });
 
-      await session.commitTransaction();
+      return { order, lowStockCount };
+    });
 
-      businessOrdersCreatedTotal.inc({ payment_method: paymentMethod });
+    if (lowStockCount) businessLowStockEventsTotal.inc(lowStockCount);
+    businessOrdersCreatedTotal.inc({ payment_method: paymentMethod });
 
-      // Post-commit side effects: Send order confirmation email with idempotent key
-      try {
-        const User = (await import('../models/User.model.js')).default;
-        const user = await User.findById(userId).select('email name').lean();
+    // Post-commit side effects: Send order confirmation email with idempotent key
+    try {
+      const User = (await import('../models/User.model.js')).default;
+      const user = await User.findById(userId).select('email name').lean();
 
-        if (user?.email) {
-          await addEmailJob(
-            {
-              to: user.email,
-              template: 'orderConfirm',
-              data: {
-                ...order.toObject(),
-                shippingAddress: {
-                  ...order.shippingAddress,
-                  fullName: order.shippingAddress?.fullName || user.name,
-                },
+      if (user?.email) {
+        await addEmailJob(
+          {
+            to: user.email,
+            template: 'orderConfirm',
+            data: {
+              ...order.toObject(),
+              shippingAddress: {
+                ...order.shippingAddress,
+                fullName: order.shippingAddress?.fullName || user.name,
               },
             },
-            { jobId: `order-confirm:${order.orderNumber}` }
-          );
-        }
-      } catch (emailErr) {
-        logger.warn('Failed to queue order confirmation email:', emailErr.message);
+          },
+          { jobId: `order-confirm:${order.orderNumber}` }
+        );
       }
-
-      await addAnalyticsJob({ type: 'order_created', orderId: order._id, totalAmount });
-      return order;
-    } catch (error) {
-      await session.abortTransaction();
-      throw error;
-    } finally {
-      session.endSession();
+    } catch (emailErr) {
+      logger.warn('Failed to queue order confirmation email:', emailErr.message);
     }
+
+    await addAnalyticsJob('order_created', { orderId: order._id, totalAmount: order.totalAmount });
+    return order;
   }
 
   async getUserOrders(userId, query) {
@@ -292,24 +286,23 @@ export class OrderService {
     return order;
   }
 
-  async confirmPayment(paymentIntentId, chargeId) {
-    const order = await Order.findOne({ stripePaymentIntentId: paymentIntentId });
-    if (!order) throw ApiError.notFound('Order not found for payment intent');
+  async confirmPayment(paymentIntentId, chargeId, session) {
+    const order = await Order.findOneAndUpdate(
+      { stripePaymentIntentId: paymentIntentId, paymentStatus: 'pending', status: 'pending' },
+      {
+        $set: { paymentStatus: 'paid', stripeChargeId: chargeId, paidAt: new Date(), status: 'confirmed' },
+        $push: { statusHistory: { status: 'confirmed', note: 'Payment confirmed via Stripe' } },
+      },
+      { new: true, session }
+    );
+    if (order) return { order, changed: true };
 
-    // Idempotency check: if already confirmed/paid, return order immediately
-    if (order.paymentStatus === 'paid' && order.status !== 'pending') {
-      return order;
+    const current = await Order.findOne({ stripePaymentIntentId: paymentIntentId }).session(session);
+    if (!current) throw ApiError.notFound('Order not found for payment intent');
+    if (!['paid', 'refunded'].includes(current.paymentStatus)) {
+      throw ApiError.conflict('Payment received for an inactive order. Reconciliation required.');
     }
-
-    order.paymentStatus = 'paid';
-    order.stripeChargeId = chargeId;
-    order.paidAt = new Date();
-    order.status = 'confirmed';
-    order.statusHistory.push({ status: 'confirmed', note: 'Payment confirmed via Stripe' });
-
-    await order.save();
-    businessPaymentTransactionsTotal.inc({ status: 'succeeded', payment_method: order.paymentMethod });
-    return order;
+    return { order: current, changed: false };
   }
 }
 
