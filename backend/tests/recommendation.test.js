@@ -35,3 +35,13 @@ test('Recommendation Engine: NDCG@K is 0 when zero recommendations match ground 
   assert.equal(metrics.recallAtK, 0);
   assert.equal(metrics.ndcgAtK, 0);
 });
+
+test('duplicate predictions and labels cannot inflate recall or discounted gain', () => {
+  const result = recommendationService.evaluateRecommendations(['a', 'a', 'a'], ['a', 'a'], 3);
+  assert.deepEqual(result, { k: 3, hits: 1, precisionAtK: 0.333, recallAtK: 1, ndcgAtK: 1 });
+});
+
+test('precision at k counts unfilled positions and validates the cutoff', () => {
+  assert.equal(recommendationService.evaluateRecommendations(['a'], ['a'], 5).precisionAtK, 0.2);
+  assert.throws(() => recommendationService.evaluateRecommendations([], [], 0), RangeError);
+});
